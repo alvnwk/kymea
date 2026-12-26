@@ -1367,13 +1367,13 @@ let opened = null, answering = null;
 function openLetter(i, entry) {
   const [text, sign] = LETTERS[i];
   opened = { i, entry, sign, kind: (entry && entry.kind) || 'verre' };
-  const intact = !entry || entry.bottle !== false, glass = KINDS[opened.kind].glass;
+  const intact = !entry || entry.bottle !== false;
   $('letterTitle').textContent = !entry ? 'Un mot trouvé sur la plage' : intact ? `Arrivé en ${KINDS[opened.kind].name.toLowerCase()}` : 'Un mot gardé';
   $('letterText').textContent = text; $('letterSign').textContent = `— ${sign}`;
   $('choices').hidden = !intact; $('closeRow').hidden = intact;
   $('replyInfo').textContent = 'Utilise 1 papier, sa bouteille repart';
-  $('keepInfo').textContent = `Vous gagnez ${glass} verre`;
-  $('recycleInfo').textContent = `Le mot disparaît : ${glass} verre et 1 papier`;
+  $('keepInfo').textContent = '1 à 4 verre, parfois un liège';
+  $('recycleInfo').textContent = 'Le mot disparaît : 1 à 4 verre, 1 papier, parfois un liège';
   sound.play('paper'); letter.returnValue = ''; letter.showModal();
 }
 foundButton.onclick = () => openLetter(found.letter, null);
@@ -1391,12 +1391,14 @@ function takeAway(o, keepWord) {
 letter.addEventListener('close', () => {
   const choice = letter.returnValue, o = opened;
   if (choice === 'keepword' || choice === 'recycle') {
-    const glass = KINDS[o.kind].glass;
-    shop.glass += glass;
+    // ce qu'on récupère d'une bouteille brisée : 1 à 4 morceaux de verre, 0 ou 1 bout de liège
+    const glass = 1 + Math.floor(Math.random() * 4), cork = Math.random() < .5 ? 1 : 0;
+    shop.glass += glass; shop.cork += cork;
     if (choice === 'recycle') shop.paper += 1;
     takeAway(o, choice === 'keepword'); keepShop(); renderShop();
     sound.play('clink'); sound.play('grab', .15);
-    toast(choice === 'recycle' ? `+${glass} verre, +1 papier` : `Mot écrit dans votre journal. +${glass} verre`);
+    const loot = [`+${glass} verre`, cork && '+1 liège', choice === 'recycle' && '+1 papier'].filter(Boolean).join(', ');
+    toast(choice === 'recycle' ? loot : `Mot écrit dans votre journal. ${loot}`);
   } else if (choice === 'reply') {
     if (state !== 'rest') return toast("Lancez d'abord la bouteille en cours.");
     if (!shop.paper) return toast('Il vous faut du papier : recyclez un mot.');
@@ -1405,7 +1407,7 @@ letter.addEventListener('close', () => {
 });
 
 /* ---------- l'atelier : stock, fabrication, voyages ---------- */
-let shop = { stock: { fiole: 1, verre: 1, jeanne: 0 }, glass: 3, paper: 4, craft: null, voyages: [] };
+let shop = { stock: { fiole: 1, verre: 1, jeanne: 0 }, glass: 3, paper: 4, cork: 2, craft: null, voyages: [] };
 try {
   const saved = JSON.parse(localStorage.getItem('kymea-atelier'));
   if (saved && saved.stock && Array.isArray(saved.voyages)) shop = { ...shop, ...saved };
@@ -1433,11 +1435,11 @@ const ICON = (w, h, tint) => `<svg viewBox="0 0 34 54" aria-hidden="true"><g tra
 const recipes = Object.entries(KINDS).map(([key, k]) => {
   const row = document.createElement('div'), text = document.createElement('div'), title = document.createElement('b'), info = document.createElement('span'), button = document.createElement('button');
   row.className = 'recipe'; row.innerHTML = ICON(key === 'fiole' ? .7 : key === 'jeanne' ? 1.15 : .9, key === 'jeanne' ? 1.25 : .9, k.tint);
-  info.textContent = `${k.note}. Retour en ${wait(k.trip)}. Coûte ${k.glass} verre.`;
+  info.textContent = `${k.note}. Retour en ${wait(k.trip)}. Coûte ${k.glass} verre et 1 liège.`;
   text.append(title, info); row.append(text, button); $('craft').append(row);
   button.onclick = () => {
-    if (shop.craft || (shop.stock[key] || 0) >= 5 || shop.glass < k.glass) return;
-    shop.glass -= k.glass;
+    if (shop.craft || (shop.stock[key] || 0) >= 5 || shop.glass < k.glass || !shop.cork) return;
+    shop.glass -= k.glass; shop.cork -= 1; // chaque bouteille a son bouchon
     shop.craft = { kind: key, until: Date.now() + k.craft * 1000 };
     sound.play('clink'); keepShop(); renderShop();
   };
@@ -1445,15 +1447,15 @@ const recipes = Object.entries(KINDS).map(([key, k]) => {
 });
 
 function renderShop() {
-  $('stock').replaceChildren(...[['Verre', shop.glass], ['Papier', shop.paper]].map(([name, n]) => {
+  $('stock').replaceChildren(...[['Verre', shop.glass], ['Liège', shop.cork], ['Papier', shop.paper]].map(([name, n]) => {
     const box = document.createElement('span'), count = document.createElement('b');
     count.textContent = n; box.append(count, name); return box;
   }));
   recipes.forEach(({ key, k, title, button }) => {
     const n = shop.stock[key] || 0, busy = shop.craft && shop.craft.kind === key;
     title.textContent = `${k.name} · ${n}`;
-    button.disabled = !!shop.craft || n >= 5 || shop.glass < k.glass;
-    button.textContent = busy ? wait(left(shop.craft.until)) : n >= 5 ? 'Plein' : shop.glass < k.glass ? 'Verre manquant' : `Fabriquer (${wait(k.craft)})`;
+    button.disabled = !!shop.craft || n >= 5 || shop.glass < k.glass || !shop.cork;
+    button.textContent = busy ? wait(left(shop.craft.until)) : n >= 5 ? 'Plein' : shop.glass < k.glass ? 'Verre manquant' : !shop.cork ? 'Liège manquant' : `Fabriquer (${wait(k.craft)})`;
   });
   const items = shop.voyages.map(v => {
     const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
