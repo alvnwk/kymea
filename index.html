@@ -150,7 +150,7 @@
 
 <button class="send" id="send">Envoyer une bouteille à la mer</button>
 
-<div class="hint glass" id="hint" hidden>Glissez la bouteille vers la mer et lâchez</div>
+<div class="hint glass" id="hint" hidden></div>
 <button class="edit glass" id="edit" hidden>Relire le message</button>
 
 <button class="found" id="found" hidden><span class="glass">Lire le mot</span></button>
@@ -672,7 +672,8 @@ function held(pose, p, withBottle) {
 }
 
 /* ---------- le trajet : repos → mise en bouteille → prête → bras → vol → dérive → retour ---------- */
-let state = 'rest', since = 0, drag = null, fly = null;
+let state = 'rest', since = 0, fly = null;
+let hand = null; // le bras que l'utilisateur dirige
 const ROLLED = { x: -17, h: 14 };
 const home = () => ({ x: W / 2, y: H * .715, s: Math.max(.75, S * 1.05), a: -.16 });
 const away = b => ({ x: b.x + Math.min(W * .4, 340), y: H + 150 * b.s, s: b.s, a: .45, grip: .2 });
@@ -700,13 +701,15 @@ function followThrough(e, b) {
 function setState(next) {
   if (next === 'pack') { sound.play('paper'); sound.play('clink', 1.3); sound.play('cork', 2.65); }
   if (next === 'throw') { sound.play('grab', .98); sound.play('whoosh', 2.2); }
-  if (next === 'fly' && state === 'ready') sound.play('whoosh'); // lancer au doigt
+  if (next === 'fly' && state === 'aim') sound.play('whoosh'); // lancer au doigt
   if (next === 'drift') sound.play('splash');
   state = next; since = performance.now();
   btn.disabled = !(next === 'rest' || next === 'ready');
+  const hint = document.getElementById('hint');
+  hint.textContent = next === 'aim' ? 'Prenez la bouteille et jetez-la vers la mer' : 'Votre mot est dans la bouteille';
   btn.textContent = next === 'ready' ? 'Lancer la bouteille' : 'Envoyer une bouteille à la mer';
-  document.getElementById('hint').hidden = document.getElementById('edit').hidden = next !== 'ready';
-  cv.className = next === 'ready' ? 'grab' : '';
+  hint.hidden = document.getElementById('edit').hidden = !(next === 'ready' || next === 'aim');
+  cv.className = next === 'ready' || next === 'aim' ? 'grab' : '';
 }
 
 // vx, vy en pixels par seconde : plus le geste est vif, plus elle tombe loin
@@ -778,6 +781,51 @@ function drawFound(now, p) {
   }
 }
 
+/* ---------- le bras dirigé au doigt ---------- */
+const idle = b => ({ x: b.x + 105 * b.s, y: b.y + 62 * b.s, s: b.s, a: -.2, grip: 0 });
+
+function startAim() {
+  const b = home();
+  hand = { ...away(b), holding: false, finger: null, offset: [0, 0], trail: [], last: performance.now(),
+           loose: { x: b.x, y: b.y, a: b.a, s: b.s } };
+  setState('aim');
+}
+
+function takeBottle() {
+  const h = hand;
+  h.holding = true;
+  h.offset = [h.loose.x - h.finger[0], h.loose.y - h.finger[1]];
+  h.x = h.loose.x; h.y = h.loose.y;
+  sound.play('grab');
+}
+
+function drawAim(now, p, b, shadow) {
+  const h = hand, dt = Math.min(.05, (now - h.last) / 1000); h.last = now;
+  const soft = 1 - Math.exp(-dt * 16);
+  let goal = idle(b);
+  if (h.finger) {
+    const [fx, fy] = h.finger;
+    if (h.holding) {
+      // la bouteille garde l'écart qu'elle avait avec le doigt, puis se recentre
+      h.offset = h.offset.map(v => v * (1 - soft * .5));
+      const x = fx + h.offset[0], y = Math.min(fy + h.offset[1], H * .9);
+      const up = clamp((b.y - y) / (H * .25), 0, 1), down = clamp((y - b.y) / (H * .14), 0, 1);
+      goal = { x, y, s: b.s * (1 - up * .14 + down * .1), a: b.a - up * .9 + down * .8, grip: 1 };
+    } else goal = { x: fx, y: Math.min(fy, H * .9), s: b.s, a: b.a, grip: 0 };
+  }
+  const k = h.holding && h.finger ? 1 - Math.exp(-dt * 30) : soft;
+  for (const key of ['x', 'y', 's', 'a']) h[key] = lerp(h[key], goal[key], k);
+  h.grip = lerp(h.grip, goal.grip, 1 - Math.exp(-dt * 22));
+  if (!h.holding && h.finger && Math.hypot(h.x - h.loose.x, h.y - h.loose.y) < 55 * b.s) takeBottle();
+
+  if (!h.holding) { // bouteille posée, ou qui retombe à sa place
+    for (const key of ['x', 'y', 's', 'a']) h.loose[key] = lerp(h.loose[key], b[key], soft);
+    shadow(clamp(1 - Math.abs(h.loose.y - b.y) / (H * .1), 0, 1));
+    bottle(h.loose.x, h.loose.y, h.loose.s, h.loose.a, 1, p, { paper: ROLLED });
+  }
+  held(h, p, h.holding);
+}
+
 function drawBottle(now, p, hy) {
   const e = (now - since) / 1000, b = home();
   const shadow = a => ellipse(b.x + 8, b.y + 17 * b.s, 82 * b.s, 9 * b.s, rgb(p.rock, .25 * a));
@@ -793,14 +841,11 @@ function drawBottle(now, p, hy) {
   }
 
   else if (state === 'ready') {
-    if (drag) {
-      const q = clamp((b.y - drag.y) / (H * .25), 0, 1);
-      held({ x: drag.x, y: drag.y, s: b.s * (1 - q * .12), a: b.a - q * 1.1 }, p, true);
-    } else {
-      shadow(1);
-      bottle(b.x, b.y - Math.abs(Math.sin(e * 2.2)) * 9 * S, b.s, b.a, 1, p, { paper: ROLLED });
-    }
+    shadow(1);
+    bottle(b.x, b.y - Math.abs(Math.sin(e * 2.2)) * 9 * S, b.s, b.a, 1, p, { paper: ROLLED });
   }
+
+  else if (state === 'aim') drawAim(now, p, b, shadow);
 
   else if (state === 'throw') { // tendre la main, saisir, soulever, armer, fouetter, lâcher
     const rest = { x: b.x, y: b.y, s: b.s, a: b.a, grip: 1 };
@@ -1035,7 +1080,7 @@ function clearPaper() { msg.value = ''; msg.oninput(); }
 
 btn.onclick = () => {
   if (state !== 'ready') return openPaper();
-  clearPaper(); setState('throw');
+  startAim();
 };
 $('edit').onclick = openPaper;
 dlg.addEventListener('close', () => {
@@ -1043,32 +1088,44 @@ dlg.addEventListener('close', () => {
   if (state === 'rest') setState('pack');
 });
 
-// lancer à la main
-const near = e => { const b = home(); return Math.hypot(e.clientX - b.x, e.clientY - b.y) < 100 * b.s; };
+// prendre la bouteille et la lancer soi-même
+const near = e => { const b = home(); return Math.hypot(e.clientX - b.x, e.clientY - b.y) < 95 * b.s; };
 cv.onpointerdown = e => {
-  if (state !== 'ready' || !near(e)) return;
+  if (state === 'ready' && near(e)) startAim();
+  if (state !== 'aim' || !e.isPrimary) return;
   cv.setPointerCapture(e.pointerId); cv.className = 'grabbing';
-  drag = { x: e.clientX, y: e.clientY, trail: [[e.clientX, e.clientY, e.timeStamp]] };
+  hand.finger = [e.clientX, e.clientY];
+  hand.trail = [[e.clientX, e.clientY, e.timeStamp]];
+  if (near(e)) takeBottle();
 };
 cv.onpointermove = e => {
-  if (!drag) return;
-  drag.x = e.clientX; drag.y = e.clientY;
-  drag.trail.push([e.clientX, e.clientY, e.timeStamp]);
-  while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][2] > 120) drag.trail.shift();
+  if (state !== 'aim' || !hand.finger || !e.isPrimary) return;
+  hand.finger = [e.clientX, e.clientY];
+  hand.trail.push([e.clientX, e.clientY, e.timeStamp]);
+  while (hand.trail.length > 2 && e.timeStamp - hand.trail[0][2] > 120) hand.trail.shift();
 };
-cv.onpointerup = e => {
-  if (!drag) return;
-  const [x0, y0, t0] = drag.trail[0], dt = Math.max(16, e.timeStamp - t0) / 1000;
+function release(e, cancelled) {
+  if (state !== 'aim' || !hand.finger || !e.isPrimary) return;
+  const h = hand, b = home();
+  const [x0, y0, t0] = h.trail[0], dt = Math.max(16, e.timeStamp - t0) / 1000;
   const vx = (e.clientX - x0) / dt, vy = (e.clientY - y0) / dt;
-  const b = home(), up = b.y - e.clientY;
-  drag = null;
-  if (vy < -350 || up > H * .12) {
-    const q = clamp(up / (H * .25), 0, 1);
+  const wasHolding = h.holding;
+  h.finger = null; cv.className = 'grab';
+  if (!wasHolding || cancelled) { h.holding = false; }
+  // un geste vif vers le haut, ou un lâcher assez haut : elle part
+  else if (vy < -350 || b.y - h.y > H * .12) {
     clearPaper();
-    throwBottle({ x: e.clientX, y: e.clientY, s: b.s * (1 - q * .12), a: b.a - q * 1.1 }, vx, Math.min(vy, -600));
-  } else cv.className = 'grab';
-};
-cv.onpointercancel = () => { drag = null; };
+    return throwBottle({ x: h.x, y: h.y, s: h.s, a: h.a }, vx, Math.min(vy, -600));
+  } else h.holding = false;
+  if (wasHolding) h.loose = { x: h.x, y: h.y, s: h.s, a: h.a };
+}
+cv.onpointerup = e => release(e, false);
+cv.onpointercancel = e => release(e, true);
+// au clavier : Entrée ou flèche haut font le lancer complet
+addEventListener('keydown', e => {
+  if (state !== 'aim' || document.querySelector('dialog[open]') || !['Enter', 'ArrowUp'].includes(e.key)) return;
+  e.preventDefault(); clearPaper(); setState('throw');
+});
 
 $('burger').onclick = e => e.currentTarget.setAttribute('aria-expanded', nav.classList.toggle('open'));
 document.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => { nav.classList.remove('open'); toast('Bientôt disponible.'); });
