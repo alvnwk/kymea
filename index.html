@@ -712,6 +712,21 @@ const HORIZONS = {
   }
 };
 
+// des icebergs qui dérivent et se balancent ; plus ils sont près de la plage, plus ils sont gros
+function icebergs(p, t) {
+  [{ x: .14, y: .335, s: .55, v: 2.2 }, { x: .8, y: .365, s: .85, v: -1.6 }, { x: .38, y: .43, s: 1.25, v: 1.1 }].forEach((b, i) => {
+    const s = b.s * S, span = W + 160 * s;
+    const x = ((b.x * W + t * b.v + 80 * s) % span + span) % span - 80 * s;
+    const y = b.y * H + Math.sin(t * .9 + i * 2) * 1.5 * s;
+    // la partie immergée se devine sous la surface
+    poly([[x - 42 * s, y], [x + 44 * s, y], [x + 26 * s, y + 20 * s], [x + 2 * s, y + 27 * s], [x - 24 * s, y + 17 * s]], rgb(p.lit, .2));
+    poly([[x - 36 * s, y], [x - 22 * s, y - 21 * s], [x - 9 * s, y - 16 * s], [x + 6 * s, y - 40 * s], [x + 19 * s, y - 19 * s], [x + 28 * s, y - 22 * s], [x + 39 * s, y]], rgb(p.lit));
+    poly([[x + 6 * s, y - 40 * s], [x + 19 * s, y - 19 * s], [x + 28 * s, y - 22 * s], [x + 39 * s, y], [x + 4 * s, y], [x + 11 * s, y - 18 * s]], rgb(mix(p.lit, p.rock, .42)));
+    g.lineCap = 'round'; g.strokeStyle = rgb(p.foam, .75); g.lineWidth = 2 * s;
+    g.beginPath(); g.moveTo(x - 46 * s, y + 1); g.quadraticCurveTo(x, y + 6 * s, x + 49 * s, y + 1); g.stroke();
+  });
+}
+
 function drawPenguin(c, p, t, moving) {
   const coat = rgb(mix([30,42,66], p.sandDark, .12)), belly = rgb(mix([252,252,250], p.sandDark, .18)), orange = rgb(mix([245,150,50], p.sandDark, .2));
   ellipse(0, 10, 13, 3.500, rgb(p.rock, .25));
@@ -1535,6 +1550,7 @@ function frame(now) {
     g.fillRect(sx + wob * (6 + q * 30) * S - len / 2, y, len, 1.5 + q * 2);
   }
 
+  if (scene === 'banquise') icebergs(p, t);
   wildlife(t, p, night);
 
   // rochers et herbes
