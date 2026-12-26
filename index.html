@@ -52,6 +52,33 @@
   #words .excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 18px/27px "Bradley Hand", "Segoe Print", cursive; }
   #words .meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font-size: 12px; color: #86685c; }
   #words .new { color: #d63c2e; font-weight: 700; }
+  #bench h2 { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #ffd9bd; margin: 20px 0 10px; }
+  #bench .small { font-size: 12px; color: #d8bba5; margin-top: 8px; }
+  #craft { display: flex; flex-direction: column; gap: 9px; }
+  .recipe { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: rgba(255,240,218,.12); border: 1px solid rgba(255,240,218,.2); }
+  .recipe svg { flex: none; width: 34px; height: 54px; }
+  .recipe div { flex: 1; min-width: 0; font-size: 12px; color: #e6cdb8; line-height: 1.45; }
+  .recipe b { display: block; font-size: 15px; color: #fff6ea; }
+  .recipe button { flex: none; min-width: 92px; padding: 9px 12px; border-radius: 999px; background: #ff5a4a; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .recipe button[disabled] { background: rgba(255,255,255,.18); font-weight: 500; }
+  #voyages { list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: #fbf0da; }
+  #voyages li { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+  #kinds { display: flex; gap: 6px; margin: 8px 0 4px; }
+  #kinds label { flex: 1; cursor: pointer; }
+  #kinds input { position: absolute; opacity: 0; }
+  #kinds span { display: block; padding: 6px 4px; border-radius: 12px; border: 1.5px solid #e3cdb6; text-align: center; font-size: 11.5px; line-height: 1.35; }
+  #kinds input:checked + span { border-color: #ff5a4a; background: #ffe3d6; font-weight: 700; }
+  #kinds input:focus-visible + span { outline: 2px solid #3a2634; }
+  #kinds input:disabled + span { opacity: .4; }
+  .choices { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .choices button { padding: 9px 16px; border-radius: 14px; border: 1.5px solid #e3cdb6; font-size: 14px; font-weight: 700; text-align: left; }
+  .choices button small { display: block; font-size: 11.5px; font-weight: 400; opacity: .8; }
+  .choices .go { background: #ff5a4a; border-color: #ff5a4a; color: #fff; }
+  .choices .quiet { border: 0; text-align: center; font-weight: 400; padding: 4px; }
+  .choices[hidden], #closeRow[hidden], .choices button[hidden] { display: none; }
+  #stock { display: flex; gap: 8px; }
+  #stock span { flex: 1; padding: 10px; border-radius: 14px; background: rgba(255,240,218,.12); text-align: center; font-size: 13px; color: #e6cdb8; }
+  #stock b { display: block; font-size: 24px; color: #fff6ea; }
   body.bench :is(.meteo, .send, .test, .found, .hint, .edit) { display: none; }
   .brand { margin-right: auto; }
 
@@ -165,6 +192,13 @@
 
 <section id="bench" aria-labelledby="benchTitle" hidden>
   <h1 id="benchTitle">Mon établi</h1>
+  <div id="stock"></div>
+  <h2>Fabriquer</h2>
+  <div id="craft"></div>
+  <p class="small">Durées raccourcies pour l'essai.</p>
+  <h2>En mer</h2>
+  <ul id="voyages"></ul>
+  <h2>Mots reçus</h2>
   <p id="benchInfo"></p>
   <ul id="words"></ul>
 </section>
@@ -184,16 +218,20 @@
     <div id="letterText"></div>
     <div id="letterSign"></div>
     <div class="note"><span>Mot d'exemple, écrit pour la démonstration.</span></div>
-    <div class="row">
-      <button value="back" id="giveBack">La rendre à la mer</button>
-      <button value="keep" class="go" id="keep">La garder</button>
+    <div class="choices" id="choices">
+      <button value="reply" class="go">Répondre et la renvoyer<small id="replyInfo"></small></button>
+      <button value="keepword">Garder le mot, briser la bouteille<small id="keepInfo"></small></button>
+      <button value="recycle">Tout recycler<small id="recycleInfo"></small></button>
+      <button value="later" class="quiet">Plus tard</button>
     </div>
+    <div class="row" id="closeRow"><button value="later" class="go">Refermer</button></div>
   </form>
 </dialog>
 
 <dialog id="dlg" aria-labelledby="dlgTitle">
   <form method="dialog">
     <div class="date" id="date"></div>
+    <div id="kinds" role="radiogroup" aria-label="Choix de la bouteille"></div>
     <h2 id="dlgTitle">À toi qui trouveras ce mot,</h2>
     <textarea id="msg" maxlength="600" aria-label="Votre message" placeholder="écris ici ce que tu confies à la mer…"></textarea>
     <label class="sign">Signé <input id="name" maxlength="30" placeholder="(facultatif)" autocomplete="off"></label>
@@ -222,6 +260,7 @@
         <option value="brume">Brume</option>
       </select>
     </label>
+    <button id="hurry">Terminer les attentes</button><br>
     <button id="wash">Faire échouer une bouteille</button><br>
     <button id="now">Revenir à l'heure réelle</button>
   </div>
@@ -476,6 +515,8 @@ function sheet(x, w, h) {
 // o.paper : position et hauteur de la feuille ; o.cork : décalage du bouchon
 function bottle(x, y, s, ang, alpha, p, o = {}) {
   g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s); g.globalAlpha = alpha;
+  if (look) g.scale(look.w, look.h);
+  const glass = look && look.tint ? mix(p.glass, look.tint, .65) : p.glass;
   const body = () => {
     g.beginPath(); g.moveTo(-62, -22);
     g.lineTo(16, -22); g.bezierCurveTo(32, -22, 36, -9, 48, -9);
@@ -484,11 +525,11 @@ function bottle(x, y, s, ang, alpha, p, o = {}) {
     g.quadraticCurveTo(-72, 22, -72, 10); g.lineTo(-72, -10); g.quadraticCurveTo(-72, -22, -62, -22);
     g.closePath();
   };
-  body(); g.fillStyle = rgb(p.glass, .42); g.fill();
+  body(); g.fillStyle = rgb(glass, .42); g.fill();
   if (o.paper) sheet(o.paper.x, 62, o.paper.h);
-  body(); g.strokeStyle = rgb(mix(p.glass, [255,255,255], .45), .95); g.lineWidth = 2.5; g.stroke();
+  body(); g.strokeStyle = rgb(mix(glass, [255,255,255], .45), .95); g.lineWidth = 2.5; g.stroke();
   g.fillStyle = rgb([255,255,255], .55); g.fillRect(-58, -15, 68, 4); g.fillRect(16, -13, 8, 3);
-  g.fillStyle = rgb(p.glass, .9); g.fillRect(63, -11, 6, 22);
+  g.fillStyle = rgb(glass, .9); g.fillRect(63, -11, 6, 22);
   const [cx, cy] = o.cork || [0, 0];
   g.fillStyle = '#b9835a'; g.fillRect(68 + cx, -7 + cy, 14, 14);
   g.restore();
@@ -593,6 +634,14 @@ const sound = (() => {
 // les téléphones n'autorisent le son qu'après un premier geste
 ['pointerdown', 'touchend', 'click', 'keydown'].forEach(n => addEventListener(n, () => sound.unlock(), { capture: true, passive: true }));
 document.addEventListener('visibilitychange', () => sound.pause(document.hidden));
+
+/* ---------- les bouteilles ---------- */
+const KINDS = {
+  fiole:  { name: 'Fiole',        w: .84, h: .7,   tint: [255,150,130], glass: 1, craft: 20, trip: 60,  drift: 4.5, words: 1, note: 'Légère : part vite, revient vite' },
+  verre:  { name: 'Bouteille',    w: 1,   h: 1,    tint: null,          glass: 2, craft: 40, trip: 180, drift: 9,   words: 1, note: 'La classique' },
+  jeanne: { name: 'Dame-jeanne',  w: .95, h: 1.38, tint: [150,185,90],  glass: 4, craft: 90, trip: 480, drift: 14,  words: 2, note: 'Lourde et lente : revient avec 2 mots' }
+};
+let cargo = 'verre', look = null; // la bouteille choisie, et son aspect pendant qu'on la dessine
 
 /* ---------- le bras ---------- */
 const unit = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay) || 1; return [(bx - ax) / l, (by - ay) / l, l]; };
@@ -730,7 +779,7 @@ function setState(next) {
   btn.disabled = !(next === 'rest' || next === 'ready');
   const hint = document.getElementById('hint');
   hint.textContent = next === 'aim' ? 'Prenez la bouteille et jetez-la vers la mer' : 'Votre mot est dans la bouteille';
-  btn.textContent = next === 'ready' ? 'Lancer la bouteille' : 'Envoyer une bouteille à la mer';
+  label();
   hint.hidden = document.getElementById('edit').hidden = !(next === 'ready' || next === 'aim');
   cv.className = next === 'ready' || next === 'aim' ? 'grab' : '';
 }
@@ -741,6 +790,7 @@ function throwBottle(from, vx, vy) {
   const tx = clamp(from.x + vx * .22, W * .12, W * .88) / W;
   fly = { from: { x: from.x / W, y: from.y / H, s: from.s, a: from.a }, tx, ty: lerp(.45, .345, power), ts: from.s * lerp(.62, .38, power) };
   fly.t0 = performance.now();
+  send();
   setState('fly');
 }
 
@@ -850,10 +900,16 @@ function drawAim(now, p, b, shadow) {
 }
 
 function drawBottle(now, p, hy) {
+  look = KINDS[cargo];
+  drawMine(now, p, hy);
+  look = null;
+}
+
+function drawMine(now, p, hy) {
   const e = (now - since) / 1000, b = home();
   const shadow = a => ellipse(b.x + 8, b.y + 17 * b.s, 82 * b.s, 9 * b.s, rgb(p.rock, .25 * a));
 
-  if (state === 'rest') { shadow(1); bottle(b.x, b.y, b.s, b.a, 1, p); }
+  if (state === 'rest') { if (total()) { shadow(1); bottle(b.x, b.y, b.s, b.a, 1, p); } }
 
   else if (state === 'pack') {
     shadow(1);
@@ -894,7 +950,7 @@ function drawBottle(now, p, hy) {
   }
 
   else if (state === 'drift') {
-    const q = clamp((e - 1) / 9, 0, 1), s = lerp(fly.ts, fly.ts * .14, q);
+    const q = clamp((e - 1) / KINDS[cargo].drift, 0, 1), s = lerp(fly.ts, fly.ts * .14, q);
     const x = lerp(fly.tx, lerp(fly.tx, .4, .6), q) * W;
     const y = lerp(fly.ty * H, hy + 8, 1 - Math.pow(1 - q, 1.6)) + Math.sin(e * 3) * 5 * (1 - q);
     splash(fly.tx * W, fly.ty * H + 8, fly.ts, e, p);
@@ -905,12 +961,14 @@ function drawBottle(now, p, hy) {
       g.restore();
       ellipse(x, y + 34 * s, (38 + Math.sin(e * 4) * 8) * s, 5 * s, rgb(p.foam, .8 * fade));
     }
-    if (q >= 1) { setState('back'); toast("Votre bouteille est partie. Page de test : rien n'a été envoyé."); }
+    if (q >= 1) { setState('back'); toast("Elle est partie. Page de test : rien n'a été envoyé."); }
   }
 
   else { // une nouvelle bouteille vide réapparaît
     const q = clamp(e / 1.6, 0, 1);
-    shadow(q); bottle(b.x, b.y, b.s, b.a, q, p);
+    pick();
+    look = KINDS[cargo];
+    if (total()) { shadow(q); bottle(b.x, b.y, b.s, b.a, q, p); }
     if (q >= 1) setState('rest');
   }
 
@@ -1095,6 +1153,10 @@ function toast(text) {
 const nameInput = $('name'), roll = $('roll');
 function openPaper() {
   $('date').textContent = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  if (!answering) pick();
+  renderKinds();
+  $('kinds').hidden = !!answering;
+  $('dlgTitle').textContent = answering ? `En réponse à ${answering.sign},` : 'À toi qui trouveras ce mot,';
   sound.play('paper'); dlg.returnValue = ''; dlg.showModal(); msg.focus();
 }
 msg.oninput = () => { $('count').textContent = `${msg.value.length} / 600`; roll.disabled = !msg.value.trim(); };
@@ -1102,12 +1164,19 @@ nameInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!r
 function clearPaper() { msg.value = ''; msg.oninput(); }
 
 btn.onclick = () => {
+  if (state === 'rest' && !total()) { show('bench'); return toast("Fabriquez d'abord une bouteille."); }
+  if (state === 'rest' && !shop.paper) { show('bench'); return toast('Il vous faut du papier : recyclez un mot.'); }
   if (state !== 'ready') return openPaper();
   startAim();
 };
 $('edit').onclick = openPaper;
 dlg.addEventListener('close', () => {
+  const reply = answering; answering = null;
   if (dlg.returnValue !== 'go') return;           // le brouillon reste sur la feuille
+  if (reply) { // la bouteille reçue devient la vôtre, et repart avec la réponse
+    cargo = reply.kind; shop.stock[cargo] = (shop.stock[cargo] || 0) + 1;
+    takeAway(reply, false); keepShop(); renderShop(); show('home');
+  }
   if (state === 'rest') setState('pack');
 });
 
@@ -1162,7 +1231,7 @@ let fromBeach = false;
 
 /* ---------- les mots reçus, gardés sur ce téléphone ---------- */
 const DAY = 864e5;
-let received = [{ i: 0, at: Date.now() - DAY, seen: false }, { i: 1, at: Date.now() - 3 * DAY, seen: true }];
+let received = [{ i: 0, at: Date.now() - DAY, seen: false, kind: 'verre', bottle: true }, { i: 1, at: Date.now() - 3 * DAY, seen: true, bottle: false }];
 try {
   const saved = JSON.parse(localStorage.getItem('kymea-recus'));
   if (Array.isArray(saved)) received = saved.filter(w => LETTERS[w.i]);
@@ -1178,32 +1247,153 @@ function renderBench() {
     const [text, sign] = LETTERS[w.i];
     const el = (tag, cls, txt) => Object.assign(document.createElement(tag), { className: cls, textContent: txt || '' });
     const li = el('li', ''), card = el('button', ''), meta = el('span', 'meta');
-    meta.append(el('span', '', `— ${sign}`), el('span', w.seen ? '' : 'new', w.seen ? new Date(w.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) : 'Nouveau'));
+    meta.append(el('span', '', `— ${sign}`), el('span', w.seen ? '' : 'new', !w.seen ? 'Nouveau' : w.bottle !== false ? 'Bouteille à traiter' : new Date(w.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })));
     card.append(el('span', 'excerpt', text), meta); li.append(card);
-    card.onclick = () => { w.seen = true; save(); renderBench(); openLetter(w.i, false); };
+    card.onclick = () => { w.seen = true; save(); renderBench(); openLetter(w.i, w); };
     return li;
   }));
 }
 
-function openLetter(i, beach) {
+// entry : le mot de l'établi ; sans lui, c'est la bouteille échouée sur la plage
+let opened = null, answering = null;
+function openLetter(i, entry) {
   const [text, sign] = LETTERS[i];
-  fromBeach = beach;
-  $('letterTitle').textContent = beach ? 'Un mot trouvé sur la plage' : 'Un mot reçu';
+  opened = { i, entry, sign, kind: (entry && entry.kind) || 'verre' };
+  const intact = !entry || entry.bottle !== false, glass = KINDS[opened.kind].glass;
+  $('letterTitle').textContent = !entry ? 'Un mot trouvé sur la plage' : intact ? `Arrivé en ${KINDS[opened.kind].name.toLowerCase()}` : 'Un mot gardé';
   $('letterText').textContent = text; $('letterSign').textContent = `— ${sign}`;
-  $('giveBack').hidden = !beach; $('keep').textContent = beach ? 'La garder' : 'Refermer';
+  $('choices').hidden = !intact; $('closeRow').hidden = intact;
+  $('replyInfo').textContent = 'Utilise 1 papier, sa bouteille repart';
+  $('keepInfo').textContent = `Vous gagnez ${glass} verre`;
+  $('recycleInfo').textContent = `Le mot disparaît : ${glass} verre et 1 papier`;
   sound.play('paper'); letter.returnValue = ''; letter.showModal();
 }
-foundButton.onclick = () => openLetter(found.letter, true);
-letter.addEventListener('close', () => {
-  if (!fromBeach) return;
-  if (letter.returnValue === 'back') { sound.play('whoosh'); sound.play('splash', .5); setFound('leave'); foundButton.hidden = true; }
-  else if (letter.returnValue === 'keep') {
-    received = [{ i: found.letter, at: Date.now(), seen: true }, ...received.filter(w => w.i !== found.letter)];
-    save(); renderBench();
+foundButton.onclick = () => openLetter(found.letter, null);
+
+// la bouteille quitte la plage ou l'établi ; keepWord garde le mot sans elle
+function takeAway(o, keepWord) {
+  if (o.entry) {
+    if (keepWord) o.entry.bottle = false; else received = received.filter(w => w !== o.entry);
+  } else {
+    if (keepWord) received.unshift({ i: o.i, at: Date.now(), seen: true, bottle: false });
     setFound('none'); foundButton.hidden = true; found.next = performance.now() + 60000 + Math.random() * 60000;
-    toast("Mot posé sur votre établi.");
+  }
+  save(); renderBench();
+}
+letter.addEventListener('close', () => {
+  const choice = letter.returnValue, o = opened;
+  if (choice === 'keepword' || choice === 'recycle') {
+    const glass = KINDS[o.kind].glass;
+    shop.glass += glass;
+    if (choice === 'recycle') shop.paper += 1;
+    takeAway(o, choice === 'keepword'); keepShop(); renderShop();
+    sound.play('clink'); sound.play('grab', .15);
+    toast(choice === 'recycle' ? `+${glass} verre, +1 papier` : `Mot gardé. +${glass} verre`);
+  } else if (choice === 'reply') {
+    if (state !== 'rest') return toast("Lancez d'abord la bouteille en cours.");
+    if (!shop.paper) return toast('Il vous faut du papier : recyclez un mot.');
+    answering = o; openPaper();
   }
 });
+
+/* ---------- l'atelier : stock, fabrication, voyages ---------- */
+let shop = { stock: { fiole: 1, verre: 1, jeanne: 0 }, glass: 3, paper: 4, craft: null, voyages: [] };
+try {
+  const saved = JSON.parse(localStorage.getItem('kymea-atelier'));
+  if (saved && saved.stock && Array.isArray(saved.voyages)) shop = { ...shop, ...saved };
+} catch {}
+const keepShop = () => { try { localStorage.setItem('kymea-atelier', JSON.stringify(shop)); } catch {} };
+const total = () => Object.keys(KINDS).reduce((n, k) => n + (shop.stock[k] || 0), 0);
+const pick = () => { if (!shop.stock[cargo]) cargo = ['verre', 'fiole', 'jeanne'].find(k => shop.stock[k]) || cargo; };
+const wait = sec => sec >= 60 ? `${Math.floor(sec / 60)} min ${String(sec % 60).padStart(2, '0')}` : `${sec} s`;
+const left = until => Math.max(0, Math.ceil((until - Date.now()) / 1000));
+
+function label() {
+  btn.textContent = state === 'ready' ? 'Lancer la bouteille' : total() ? 'Envoyer une bouteille à la mer' : 'Fabriquer une bouteille';
+}
+function send() { // la bouteille quitte le stock et part en voyage
+  shop.stock[cargo] = Math.max(0, (shop.stock[cargo] || 0) - 1);
+  shop.paper = Math.max(0, shop.paper - 1); // la feuille du mot
+  shop.voyages.push({ kind: cargo, back: Date.now() + KINDS[cargo].trip * 1000 });
+  keepShop(); renderShop();
+}
+
+const ICON = (w, h, tint) => `<svg viewBox="0 0 34 54" aria-hidden="true"><g transform="translate(17 30) scale(${w * .95} 1)">
+  <rect x="-4" y="-27" width="8" height="7" rx="1.5" fill="#b9835a"/>
+  <path d="M-5-20h10v8c0 4 ${7 * h} 5 ${7 * h} 11V${16}q0 5-5 5H${-7 * h}q-5 0-5-5V-1c0-6 ${7 * h}-7 ${7 * h}-11z" fill="${tint ? `rgb(${tint})` : '#8fd6c8'}" fill-opacity=".75" stroke="#fff6ea" stroke-width="1.5"/></g></svg>`;
+
+const recipes = Object.entries(KINDS).map(([key, k]) => {
+  const row = document.createElement('div'), text = document.createElement('div'), title = document.createElement('b'), info = document.createElement('span'), button = document.createElement('button');
+  row.className = 'recipe'; row.innerHTML = ICON(key === 'fiole' ? .7 : key === 'jeanne' ? 1.15 : .9, key === 'jeanne' ? 1.25 : .9, k.tint);
+  info.textContent = `${k.note}. Retour en ${wait(k.trip)}. Coûte ${k.glass} verre.`;
+  text.append(title, info); row.append(text, button); $('craft').append(row);
+  button.onclick = () => {
+    if (shop.craft || (shop.stock[key] || 0) >= 5 || shop.glass < k.glass) return;
+    shop.glass -= k.glass;
+    shop.craft = { kind: key, until: Date.now() + k.craft * 1000 };
+    sound.play('clink'); keepShop(); renderShop();
+  };
+  return { key, k, title, button };
+});
+
+function renderShop() {
+  $('stock').replaceChildren(...[['Verre', shop.glass], ['Papier', shop.paper]].map(([name, n]) => {
+    const box = document.createElement('span'), count = document.createElement('b');
+    count.textContent = n; box.append(count, name); return box;
+  }));
+  recipes.forEach(({ key, k, title, button }) => {
+    const n = shop.stock[key] || 0, busy = shop.craft && shop.craft.kind === key;
+    title.textContent = `${k.name} · ${n}`;
+    button.disabled = !!shop.craft || n >= 5 || shop.glass < k.glass;
+    button.textContent = busy ? wait(left(shop.craft.until)) : n >= 5 ? 'Plein' : shop.glass < k.glass ? 'Verre manquant' : `Fabriquer (${wait(k.craft)})`;
+  });
+  const items = shop.voyages.map(v => {
+    const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
+    a.textContent = KINDS[v.kind].name; b.textContent = `retour dans ${wait(left(v.back))}`; li.append(a, b); return li;
+  });
+  if (!items.length) items.push(Object.assign(document.createElement('li'), { textContent: 'Aucune bouteille en mer.' }));
+  $('voyages').replaceChildren(...items);
+}
+
+function renderKinds() {
+  $('kinds').replaceChildren(...Object.entries(KINDS).map(([key, k]) => {
+    const wrap = document.createElement('label'), input = document.createElement('input'), text = document.createElement('span');
+    Object.assign(input, { type: 'radio', name: 'kind', value: key, checked: key === cargo, disabled: !shop.stock[key] });
+    input.onchange = () => { cargo = key; sound.play('tap'); };
+    text.textContent = `${k.name} (${shop.stock[key] || 0})`;
+    wrap.append(input, text); return wrap;
+  }));
+}
+
+function tick() {
+  let changed = false;
+  if (shop.craft && !left(shop.craft.until)) {
+    const k = shop.craft.kind; shop.stock[k] = (shop.stock[k] || 0) + 1; shop.craft = null; changed = true;
+    pick(); toast(`${KINDS[k].name} prête.`); sound.play('cork');
+  }
+  const home = shop.voyages.filter(v => !left(v.back));
+  if (home.length) {
+    shop.voyages = shop.voyages.filter(v => left(v.back)); changed = true;
+    home.forEach(v => {
+      for (let n = 0; n < KINDS[v.kind].words; n++) {
+        const unused = LETTERS.map((_, i) => i).filter(i => !received.some(w => w.i === i));
+        const i = unused.length ? unused[Math.floor(Math.random() * unused.length)] : Math.floor(Math.random() * LETTERS.length);
+        received.unshift({ i, at: Date.now(), seen: false, kind: n ? 'fiole' : v.kind, bottle: true });
+      }
+    });
+    save(); renderBench(); sound.play('wash');
+    toast(home.length > 1 ? 'Des bouteilles sont revenues : voyez votre établi.' : `Votre ${KINDS[home[0].kind].name.toLowerCase()} est revenue avec ${KINDS[home[0].kind].words > 1 ? 'deux mots' : 'un mot'}.`);
+  }
+  if (changed) { keepShop(); label(); }
+  if (changed || (!bench.hidden && (shop.craft || shop.voyages.length))) renderShop();
+}
+setInterval(tick, 500);
+$('hurry').onclick = () => {
+  if (shop.craft) shop.craft.until = 0;
+  shop.voyages.forEach(v => v.back = 0);
+  tick();
+};
+pick(); renderShop(); label();
 
 function show(view) {
   const open = view === 'bench';
@@ -1211,10 +1401,11 @@ function show(view) {
   bench.hidden = !open; document.body.classList.toggle('bench', open);
   $(open ? 'tabBench' : 'tabHome').setAttribute('aria-current', 'page');
   $(open ? 'tabHome' : 'tabBench').removeAttribute('aria-current');
-  if (open) { renderBench(); bench.scrollTop = 0; }
+  if (open) { renderBench(); renderShop(); bench.scrollTop = 0; }
 }
 $('tabHome').onclick = () => show('home');
 $('tabBench').onclick = () => show('bench');
+$('edit').addEventListener('click', () => $('kinds').hidden = false);
 $('avatar').onclick = () => toast('Profil : bientôt disponible.');
 renderBench();
 $('wash').onclick = washUp;
