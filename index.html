@@ -670,9 +670,9 @@ document.addEventListener('visibilitychange', () => sound.pause(document.hidden)
 
 /* ---------- les bouteilles ---------- */
 const KINDS = {
-  fiole:  { name: 'Fiole',        w: .84, h: .7,   tint: [255,150,130], glass: 1, craft: 20, trip: 60,  drift: 4.5, words: 1, note: 'Légère : part vite, revient vite' },
-  verre:  { name: 'Bouteille',    w: 1,   h: 1,    tint: null,          glass: 2, craft: 40, trip: 180, drift: 9,   words: 1, note: 'La classique' },
-  jeanne: { name: 'Dame-jeanne',  w: .95, h: 1.38, tint: [150,185,90],  glass: 4, craft: 90, trip: 480, drift: 14,  words: 2, note: 'Lourde et lente : revient avec 2 mots' }
+  verre:  { name: 'Bouteille',    w: 1,   h: 1,    tint: null,          glass: 1, cork: 1, craft: 20, trip: 180, drift: 9,   words: 1, note: 'La classique, la plus simple à faire' },
+  fiole:  { name: 'Fiole',        w: .84, h: .7,   tint: [255,150,130], glass: 3, cork: 2, craft: 90, trip: 60,  drift: 4.5, words: 1, note: 'Fine et délicate : part vite, revient vite' },
+  jeanne: { name: 'Dame-jeanne',  w: .95, h: 1.38, tint: [150,185,90],  glass: 4, cork: 1, craft: 60, trip: 480, drift: 14,  words: 2, note: 'Lourde et lente : revient avec 2 mots' }
 };
 let cargo = 'verre', look = null; // la bouteille choisie, et son aspect pendant qu'on la dessine
 
@@ -1435,11 +1435,11 @@ const ICON = (w, h, tint) => `<svg viewBox="0 0 34 54" aria-hidden="true"><g tra
 const recipes = Object.entries(KINDS).map(([key, k]) => {
   const row = document.createElement('div'), text = document.createElement('div'), title = document.createElement('b'), info = document.createElement('span'), button = document.createElement('button');
   row.className = 'recipe'; row.innerHTML = ICON(key === 'fiole' ? .7 : key === 'jeanne' ? 1.15 : .9, key === 'jeanne' ? 1.25 : .9, k.tint);
-  info.textContent = `${k.note}. Retour en ${wait(k.trip)}. Coûte ${k.glass} verre et 1 liège.`;
+  info.textContent = `${k.note}. Retour en ${wait(k.trip)}. Coûte ${k.glass} verre et ${k.cork} liège.`;
   text.append(title, info); row.append(text, button); $('craft').append(row);
   button.onclick = () => {
-    if (shop.craft || (shop.stock[key] || 0) >= 5 || shop.glass < k.glass || !shop.cork) return;
-    shop.glass -= k.glass; shop.cork -= 1; // chaque bouteille a son bouchon
+    if (shop.craft || (shop.stock[key] || 0) >= 5 || shop.glass < k.glass || shop.cork < k.cork) return;
+    shop.glass -= k.glass; shop.cork -= k.cork;
     shop.craft = { kind: key, until: Date.now() + k.craft * 1000 };
     sound.play('clink'); keepShop(); renderShop();
   };
@@ -1454,8 +1454,8 @@ function renderShop() {
   recipes.forEach(({ key, k, title, button }) => {
     const n = shop.stock[key] || 0, busy = shop.craft && shop.craft.kind === key;
     title.textContent = `${k.name} · ${n}`;
-    button.disabled = !!shop.craft || n >= 5 || shop.glass < k.glass || !shop.cork;
-    button.textContent = busy ? wait(left(shop.craft.until)) : n >= 5 ? 'Plein' : shop.glass < k.glass ? 'Verre manquant' : !shop.cork ? 'Liège manquant' : `Fabriquer (${wait(k.craft)})`;
+    button.disabled = !!shop.craft || n >= 5 || shop.glass < k.glass || shop.cork < k.cork;
+    button.textContent = busy ? wait(left(shop.craft.until)) : n >= 5 ? 'Plein' : shop.glass < k.glass ? 'Verre manquant' : shop.cork < k.cork ? 'Liège manquant' : `Fabriquer (${wait(k.craft)})`;
   });
   const items = shop.voyages.map(v => {
     const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
