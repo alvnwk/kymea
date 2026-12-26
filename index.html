@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Kyméa</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0b2a3c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kyméa">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #0b2a3c; }
+  body { font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif; color: #fff; }
+  canvas { touch-action: none; position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+  button, textarea, input, select { font: inherit; color: inherit; }
+  button { cursor: pointer; border: 0; background: none; }
+  :focus-visible { outline: 2px solid #ffe3c2; outline-offset: 3px; }
+
+  .glass { background: rgba(14, 24, 44, .38); border: 1px solid rgba(255,255,255,.18);
+           backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+
+  header { position: fixed; z-index: 2; top: max(14px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+           width: min(880px, calc(100% - 24px)); display: flex; align-items: center; gap: 8px;
+           padding: 8px 8px 8px 20px; border-radius: 999px; }
+  .brand { font-size: 21px; font-weight: 700; letter-spacing: .02em; margin-right: auto; }
+  nav { display: flex; gap: 2px; }
+  nav button, .login { padding: 9px 15px; border-radius: 999px; font-size: 14px; white-space: nowrap; }
+  nav button:hover { background: rgba(255,255,255,.14); }
+  nav button[aria-current="page"] { background: rgba(255,255,255,.18); }
+  .login { background: #fff; color: #1b2236; font-weight: 600; margin-left: 6px; }
+  .burger { display: none; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; }
+
+  .meteo { position: fixed; z-index: 1; top: calc(max(14px, env(safe-area-inset-top)) + 70px); left: 50%;
+           transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+  .meteo button { padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.2); font-size: 12.5px; }
+  .meteo button[hidden] { display: none; }
+  .meteo:has(button[hidden]) { padding-right: 14px; min-height: 31px; }
+
+  .send { position: fixed; z-index: 1; left: 50%; top: 80%; transform: translateX(-50%);
+          padding: 15px 26px; border-radius: 999px; background: #ff5a4a; color: #fff; font-weight: 700; font-size: 16px;
+          box-shadow: 0 10px 30px rgba(60, 10, 20, .35); white-space: nowrap; transition: transform .2s, opacity .4s, background .2s; }
+  .send:hover { background: #ff6e5c; transform: translateX(-50%) translateY(-2px); }
+  .send[disabled] { opacity: 0; pointer-events: none; }
+
+  dialog { margin: auto; width: min(460px, calc(100% - 28px)); max-height: calc(100% - 28px); border: 0; border-radius: 6px; padding: 26px 26px 20px;
+           background: #fbf0da; color: #3a2634; box-shadow: 0 30px 70px rgba(0,0,0,.45), inset 0 0 60px rgba(190,130,70,.22); }
+  dialog[open] { animation: unfold .45s ease-out; }
+  @keyframes unfold { from { opacity: 0; transform: translateY(40px) scaleY(.2); } }
+  dialog::backdrop { background: rgba(10, 18, 34, .5); }
+  .date { font-size: 12.5px; color: #86685c; text-align: right; }
+  dialog h2 { font: 600 24px "Bradley Hand", "Segoe Print", cursive; margin: 4px 0 8px; }
+  textarea, .sign input { font: 19px/32px "Bradley Hand", "Segoe Print", cursive; border: 0; background: transparent; color: #3a2634; }
+  textarea { display: block; width: 100%; height: 192px; resize: none;
+             background: repeating-linear-gradient(transparent 0 31px, rgba(130,90,70,.25) 31px 32px); background-attachment: local; }
+  textarea:focus-visible, .sign input:focus-visible { outline: none; }
+  textarea:focus { background-color: rgba(255,255,255,.3); }
+  .sign { display: flex; justify-content: flex-end; align-items: baseline; gap: 8px; margin-top: 8px; font-size: 13px; color: #86685c; }
+  .sign input { width: 190px; min-width: 0; border-bottom: 1px solid rgba(130,90,70,.4); }
+  .sign input:focus { border-bottom-color: #ff5a4a; }
+  #count { white-space: nowrap; }
+  .note { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: #86685c; margin-top: 12px; }
+  .row { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .row button { padding: 11px 18px; border-radius: 999px; font-size: 14.5px; }
+  .row .go { background: #ff5a4a; color: #fff; font-weight: 700; }
+  .row .go[disabled] { opacity: .4; cursor: default; }
+
+  .hint, .edit { position: fixed; z-index: 1; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; white-space: nowrap; font-size: 13.5px; }
+  .hint { top: 60%; pointer-events: none; }
+  .edit { top: calc(80% + 62px); }
+  .hint[hidden], .edit[hidden] { display: none; }
+  .found { position: fixed; z-index: 1; width: 130px; height: 76px; transform: translate(-50%, -50%); border-radius: 18px; }
+  .found span { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding: 6px 13px; border-radius: 999px; white-space: nowrap; font-size: 13px; }
+  .found[hidden] { display: none; }
+  #letterText { font: 20px/32px "Bradley Hand", "Segoe Print", cursive; margin-top: 4px; }
+  #letterSign { font: 19px "Bradley Hand", "Segoe Print", cursive; text-align: right; margin-top: 12px; color: #3a2634; }
+  canvas.grab { cursor: grab; }
+  canvas.grabbing { cursor: grabbing; }
+
+  .toast { position: fixed; z-index: 3; left: 50%; bottom: 62px; transform: translateX(-50%); padding: 10px 18px;
+           border-radius: 14px; font-size: 14px; text-align: center; width: max-content; max-width: calc(100% - 32px);
+           opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .toast.show { opacity: 1; }
+
+  .test { position: fixed; z-index: 2; right: 12px; bottom: max(12px, env(safe-area-inset-bottom)); text-align: right; }
+  .test > button { padding: 8px 14px; border-radius: 999px; font-size: 12.5px; }
+  .panel { margin-bottom: 8px; padding: 14px; border-radius: 16px; width: 250px; text-align: left; font-size: 13px; }
+  .panel[hidden] { display: none; }
+  .panel label { display: block; margin-bottom: 10px; }
+  .panel input, .panel select { width: 100%; margin-top: 6px; }
+  .panel select { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 6px; }
+  .panel option { color: #222; }
+  .panel button { font-size: 13px; text-decoration: underline; }
+
+  @media (max-width: 720px) {
+    .burger { display: block; }
+    header { padding-left: 18px; }
+    nav { display: none; position: absolute; top: calc(100% + 8px); left: 0; right: 0; flex-direction: column;
+          padding: 8px; border-radius: 20px; background: rgba(14, 24, 44, .93); }
+    nav.open { display: flex; }
+    nav button { text-align: left; }
+  }
+
+  /* comportement d'application : pas de rebond, de sélection ni de zoom accidentels */
+  html, body { overscroll-behavior: none; }
+  body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+  textarea, input { -webkit-user-select: text; user-select: text; }
+  .sign input, .panel select { font-size: 19px; }
+  .panel select { font-size: 16px; }
+  @media (max-width: 720px) {
+    dialog { margin-top: calc(env(safe-area-inset-top) + 14px); }
+    .toast { bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 108px); }
+    .test > button { padding: 8px 12px; font-size: 12px; }
+  }
+  @media (max-height: 700px) {
+    textarea { height: 128px; }
+    .send { top: 78%; }
+    .edit { top: calc(78% + 60px); }
+    .hint { top: 58%; }
+  }
+</style>
+</head>
+<body>
+<canvas id="scene" role="img" aria-label="Une plage au bord de la mer, avec une bouteille vide posée sur le sable"></canvas>
+
+<header class="glass">
+  <span class="brand">Kyméa</span>
+  <nav id="nav" aria-label="Menu principal">
+    <button aria-current="page">La plage</button>
+    <button data-soon>Mes bouteilles</button>
+    <button data-soon>Le large</button>
+    <button data-soon>À propos</button>
+  </nav>
+  <button class="login" data-soon>Se connecter</button>
+  <button class="burger" id="burger" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
+</header>
+
+<div class="meteo glass"><span id="meteo"></span><button id="locate">Météo chez moi</button></div>
+
+<button class="send" id="send">Envoyer une bouteille à la mer</button>
+
+<div class="hint glass" id="hint" hidden>Glissez la bouteille vers la mer et lâchez</div>
+<button class="edit glass" id="edit" hidden>Relire le message</button>
+
+<button class="found" id="found" hidden><span class="glass">Lire le mot</span></button>
+
+<dialog id="letter" aria-labelledby="letterTitle">
+  <form method="dialog">
+    <h2 id="letterTitle">Un mot trouvé sur la plage</h2>
+    <div id="letterText"></div>
+    <div id="letterSign"></div>
+    <div class="note"><span>Mot d'exemple, écrit pour la démonstration.</span></div>
+    <div class="row">
+      <button value="keep">Refermer</button>
+      <button value="back" class="go">La rendre à la mer</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlg" aria-labelledby="dlgTitle">
+  <form method="dialog">
+    <div class="date" id="date"></div>
+    <h2 id="dlgTitle">À toi qui trouveras ce mot,</h2>
+    <textarea id="msg" maxlength="600" aria-label="Votre message" placeholder="écris ici ce que tu confies à la mer…"></textarea>
+    <label class="sign">Signé <input id="name" maxlength="30" placeholder="(facultatif)" autocomplete="off"></label>
+    <div class="note"><span>Page de test : rien n'est envoyé.</span><span id="count">0 / 600</span></div>
+    <div class="row">
+      <button value="cancel">Garder pour plus tard</button>
+      <button value="go" class="go" id="roll" disabled>Glisser dans la bouteille</button>
+    </div>
+  </form>
+</dialog>
+
+<div class="toast glass" id="toast" role="status"></div>
+
+<div class="test">
+  <div class="panel glass" id="panel" hidden>
+    <label>Heure : <output id="hourOut"></output>
+      <input type="range" id="hour" min="0" max="23.99" step="0.05">
+    </label>
+    <label>Météo
+      <select id="weather">
+        <option value="auto">Automatique</option>
+        <option value="clair">Ciel dégagé</option>
+        <option value="nuages">Nuageux</option>
+        <option value="pluie">Pluie</option>
+        <option value="neige">Neige</option>
+        <option value="brume">Brume</option>
+      </select>
+    </label>
+    <button id="wash">Faire échouer une bouteille</button><br>
+    <button id="now">Revenir à l'heure réelle</button>
+  </div>
+  <button class="glass" id="testBtn" aria-expanded="false">Aperçu heure et météo</button>
+</div>
+
+<script>
+const cv = document.getElementById('scene');
+const g = cv.getContext('2d');
+let W = 0, H = 0, S = 1;
+
+function resize() {
+  const d = Math.min(devicePixelRatio || 1, 2);
+  W = innerWidth; H = innerHeight;
+  cv.width = W * d; cv.height = H * d;
+  g.setTransform(d, 0, 0, d, 0, 0);
+  S = Math.max(.55, Math.min(W / 900, H / 800, 1.6));
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------- heure, soleil ---------- */
+let forcedHour = null, forcedWeather = 'auto';
+
+function hourNow() {
+  if (forcedHour !== null) return forcedHour;
+  const d = new Date();
+  return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
+}
+
+// Lever et coucher approximatifs (latitude de la France), sans demander la position.
+function sunTimes() {
+  const d = new Date();
+  const day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+  const lat = (here ? here.lat : 47) * Math.PI / 180;
+  const decl = -23.44 * Math.PI / 180 * Math.cos(2 * Math.PI / 365 * (day + 10));
+  const half = Math.acos(Math.max(-1, Math.min(1,
+    (Math.sin(-.0145) - Math.sin(lat) * Math.sin(decl)) / (Math.cos(lat) * Math.cos(decl))))) * 12 / Math.PI;
+  const offset = -d.getTimezoneOffset() / 60;
+  const std = -Math.max(new Date(d.getFullYear(), 0, 1).getTimezoneOffset(),
+                        new Date(d.getFullYear(), 6, 1).getTimezoneOffset()) / 60;
+  const lon = here ? here.lon : std === 1 ? 2.35 : std * 15;
+  const noon = 12 + offset - lon / 15;
+  return { rise: noon - half, set: noon + half, noon, lat, decl };
+}
+
+function elevation(h, t) {
+  const a = (h - t.noon) * Math.PI / 12;
+  return Math.asin(Math.sin(t.lat) * Math.sin(t.decl) + Math.cos(t.lat) * Math.cos(t.decl) * Math.cos(a)) * 180 / Math.PI;
+}
+
+/* ---------- palettes selon la hauteur du soleil ---------- */
+const KEYS = ['skyTop','skyMid','skyLow','seaFar','seaNear','foam','wet','sand','sandDark','rock','lit','leaf','flower','glass'];
+const STOPS = [
+  [-14, '#050a1f #0c1836 #1c2b4f #142744 #0b2f45 #6f93a8 #33394f #4a4558 #383447 #15101f #3d3355 #0a1d24 #8e3a55 #5fa3a8'],
+  [ -6, '#122350 #3b3f73 #a0607a #46527a #134a62 #94b4bd #5c5468 #7d6275 #604c62 #1f1329 #794364 #0d242c #b8445a #6fb6b5'],
+  [  0, '#1c8f9f #9fa9a8 #ff9f7e #9a9c9a #0f7185 #c4e0d2 #9c8a8c #d99c8e #b97f7e #301820 #e0705a #0f3b40 #ff574b #8fd6c8'],
+  [  7, '#14bccb #6fbdb4 #f6c39c #86a9a4 #087f94 #d6f0df #a9a096 #e9b697 #cf9883 #44222a #ee8a5e #12484a #ff5347 #9fe4d4'],
+  [ 16, '#1f9fe0 #67c6ec #cfeef2 #4fb4cc #06819f #eefcf3 #b7b29a #f2d3a6 #d9b589 #5a3a3c #c98a63 #15604f #ff4f46 #a9ece0'],
+  [ 65, '#0f7fd8 #4db4f0 #c4ecfa #2fa9cf #04789e #f4fffa #bdb99f #f6dcae #dfbd8d #5d4040 #d0976c #176a52 #ff4a44 #b4f2e6']
+].map(([e, s]) => [e, s.split(' ').map(hex)]);
+
+function hex(c) { return [1, 3, 5].map(i => parseInt(c.substr(i, 2), 16)); }
+const mix = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+const rgb = (c, a = 1) => `rgba(${c[0]|0},${c[1]|0},${c[2]|0},${a})`;
+
+function palette(el, grey) {
+  let i = 0;
+  while (i < STOPS.length - 2 && el > STOPS[i + 1][0]) i++;
+  const [e0, a] = STOPS[i], [e1, b] = STOPS[i + 1];
+  const k = Math.max(0, Math.min(1, (el - e0) / (e1 - e0)));
+  const p = {};
+  KEYS.forEach((n, j) => {
+    let c = mix(a[j], b[j], k);
+    const l = c[0] * .3 + c[1] * .59 + c[2] * .11;
+    p[n] = mix(c, [l * .92, l * .97, l * 1.05], grey);
+  });
+  return p;
+}
+
+/* ---------- météo (simulée à partir de la date et de l'heure) ---------- */
+const NAMES = { clair: 'Ciel dégagé', nuages: 'Nuageux', pluie: 'Pluie', neige: 'Neige', brume: 'Brume' };
+const TARGET = { clair: [.25, 0, 0], nuages: [1, 0, 0], pluie: [1, 1, .25], neige: [1, 0, .3], brume: [.5, 0, 1] };
+const wx = { cloud: .25, rain: 0, fog: 0, snow: 0 };
+
+/* ---------- météo réelle (Open-Meteo), après accord du visiteur ---------- */
+let here = null, live = null;
+
+// codes météo de l'OMM
+function kindOf(code, cover) {
+  if (code === 45 || code === 48) return 'brume';
+  if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'neige';
+  if (code >= 51) return 'pluie';
+  return cover > 55 ? 'nuages' : 'clair';
+}
+
+async function loadWeather() {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${here.lat}&longitude=${here.lon}&current=temperature_2m,weather_code,cloud_cover`;
+  const res = await fetch(url, { signal: AbortSignal.timeout(8000), referrerPolicy: 'no-referrer' });
+  if (!res.ok) throw new Error(res.status);
+  const c = (await res.json()).current;
+  live = { kind: kindOf(c.weather_code, c.cloud_cover), cloud: c.cloud_cover / 100, temp: Math.round(c.temperature_2m), at: Date.now() };
+}
+
+function locate() {
+  const button = document.getElementById('locate');
+  const fail = text => { button.disabled = false; button.textContent = 'Météo chez moi'; toast(text); };
+  if (!navigator.geolocation) return fail("La position n'est pas disponible sur cet appareil.");
+  button.disabled = true; button.textContent = 'Recherche…';
+  navigator.geolocation.getCurrentPosition(async ({ coords }) => {
+    // arrondie à environ 10 km avant tout envoi
+    here = { lat: +coords.latitude.toFixed(1), lon: +coords.longitude.toFixed(1) };
+    try { await loadWeather(); button.hidden = true; }
+    catch { fail('Météo injoignable pour le moment. Réessayez plus tard.'); }
+  }, () => fail('Sans votre position, la météo reste simulée.'), { timeout: 10000, maximumAge: 6e5 });
+}
+// actualisation tous les quarts d'heure ; au-delà d'une heure sans réponse, retour à la simulation
+setInterval(() => {
+  if (!here) return;
+  loadWeather().catch(() => {
+    if (live && Date.now() - live.at > 36e5) { live = null; const b = document.getElementById('locate'); b.hidden = b.disabled = false; b.textContent = 'Météo chez moi'; }
+  });
+}, 9e5);
+
+function weatherFor(h) {
+  if (forcedWeather !== 'auto') return forcedWeather;
+  if (live && forcedHour === null) return live.kind;
+  const d = new Date();
+  const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() + Math.floor(h / 3) * 7919;
+  const r = Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1;
+  return r < .5 ? 'clair' : r < .78 ? 'nuages' : r < .9 ? 'pluie' : 'brume';
+}
+
+/* ---------- aléatoire stable ---------- */
+let sd = 7;
+const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+const stars  = Array.from({ length: 130 }, () => [rnd(), rnd(), rnd() * 1.4 + .3, rnd() * 6]);
+const clouds = Array.from({ length: 9 },   () => [rnd(), rnd(), .6 + rnd(), .4 + rnd()]);
+const drops  = Array.from({ length: 260 }, () => [rnd(), rnd(), .6 + rnd() * .6]);
+const grains = Array.from({ length: 220 }, () => [rnd(), rnd()]);
+
+/* ---------- formes ---------- */
+function poly(pts, fill) {
+  g.beginPath();
+  pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y));
+  g.closePath(); g.fillStyle = fill; g.fill();
+}
+function ellipse(x, y, rx, ry, fill, rot = 0) {
+  g.beginPath(); g.ellipse(x, y, rx, ry, rot, 0, 7); g.fillStyle = fill; g.fill();
+}
+
+function tree(x, y, s, p) {
+  g.strokeStyle = rgb(mix(p.rock, p.lit, .35)); g.lineWidth = 4 * s; g.lineCap = 'round';
+  g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 2 * s, y - 20 * s, x - 6 * s, y - 40 * s);
+  g.moveTo(x + 1 * s, y - 18 * s); g.lineTo(x + 18 * s, y - 40 * s); g.stroke();
+  const crown = [[-20,-46,24,13],[4,-55,28,15],[28,-45,23,12],[2,-42,36,10]];
+  crown.forEach(c => ellipse(x + c[0] * s - 1.5, y + c[1] * s - 2, c[2] * s, c[3] * s, rgb(mix(p.leaf, p.foam, .3))));
+  crown.forEach(c => ellipse(x + c[0] * s, y + c[1] * s, c[2] * s, c[3] * s, rgb(mix(p.leaf, p.rock, .5))));
+}
+
+function coast(p, hy) {
+  const u = Math.min(W * .46, 620), x = f => W - u * (1 - f), h = Math.min(H * .165, u * .36);
+  const Y = f => hy - h * f;
+  // îlot au loin
+  const ix = W * .3;
+  poly([[ix, hy], [ix + 30*S, hy - 14*S], [ix + 48*S, hy - 10*S], [ix + 78*S, hy - 27*S], [ix + 100*S, hy - 18*S], [ix + 128*S, hy]], rgb(mix(p.rock, p.skyLow, .35)));
+  // falaise : des crêtes arrondies, avec leur face éclairée et de la végétation
+  const ridge = [[0,0],[.16,.24],[.3,.46],[.42,.4],[.56,.66],[.68,.58],[.82,.86],[1,1.08]];
+  g.beginPath(); g.moveTo(x(0), hy + 3);
+  for (let i = 1; i < ridge.length; i++) {
+    const [ax, ay] = ridge[i - 1], [bx, by] = ridge[i];
+    g.quadraticCurveTo(x((ax + bx) / 2 - .025), Y((ay + by) / 2 + .09), x(bx), Y(by));
+  }
+  g.lineTo(W, hy + 3); g.closePath(); g.fillStyle = rgb(p.rock); g.fill();
+  [[.3,.46,.1],[.56,.66,.28],[.82,.86,.5],[1,1.08,.74]].forEach(([fx, fy, bx]) => {
+    g.beginPath(); g.moveTo(x(fx), Y(fy));
+    g.quadraticCurveTo(x(fx - .14), Y(fy * .72), x(bx), hy + 2);
+    g.lineTo(x(bx + .08), hy + 2);
+    g.quadraticCurveTo(x(fx - .09), Y(fy * .6), x(fx), Y(fy));
+    g.fillStyle = rgb(p.lit, .6); g.fill();
+  });
+  [[.4,.14],[.45,.19],[.5,.23],[.66,.2],[.71,.27],[.76,.32],[.93,.44],[.97,.5]].forEach(([fx, fy]) =>
+    ellipse(x(fx), Y(fy), u * .032, u * .011, rgb(mix(p.leaf, p.rock, .2)), -.45));
+  tree(x(.3), Y(.44), S * .8, p);
+  tree(x(.86), Y(.9), S * 1.25, p);
+  poly([[x(-.04), hy+9*S], [x(.04), hy-2], [x(.13), hy+1], [x(.22), hy+10*S]], rgb(mix(p.rock, p.lit, .25)));
+}
+
+function cloud(x, y, s, fill) {
+  [[0,0,46,13],[-34,5,30,9],[36,6,38,9],[10,-9,26,13]].forEach(c => ellipse(x + c[0]*s, y + c[1]*s, c[2]*s, c[3]*s, fill));
+}
+
+function rock(x, y, s, p) {
+  ellipse(x + 26*s, y + 1, 54*s, 8*s, rgb(p.rock, .22));
+  poly([[x - 40*s, y], [x - 14*s, y - 30*s], [x + 18*s, y - 40*s], [x + 40*s, y], ], rgb(p.rock));
+  poly([[x - 40*s, y], [x - 14*s, y - 30*s], [x + 18*s, y - 40*s], [x + 2*s, y - 24*s], [x - 8*s, y - 8*s]], rgb(mix(p.lit, p.sandDark, .3)));
+}
+
+function grass(x, y, s, p, t) {
+  for (let i = -3; i <= 3; i++) {
+    const sway = Math.sin(t * 1.3 + x + i) * 2 * s;
+    g.beginPath(); g.moveTo(x + i*4*s - 3*s, y);
+    g.quadraticCurveTo(x + i*6*s, y - 20*s, x + i*11*s + sway, y - (46 - Math.abs(i)*8)*s);
+    g.quadraticCurveTo(x + i*7*s, y - 18*s, x + i*4*s + 3*s, y);
+    g.fillStyle = rgb(i % 2 ? p.leaf : mix(p.rock, p.leaf, .4)); g.fill();
+  }
+}
+
+function flower(x, y, r, p, t, ph) {
+  const sway = Math.sin(t * 1.1 + ph) * 3 * S;
+  const fx = x + sway;
+  g.strokeStyle = rgb(p.leaf); g.lineWidth = 2 * S;
+  g.beginPath(); g.moveTo(x - 6*S, H + 10); g.quadraticCurveTo(x - 4*S, (y + H) / 2, fx, y); g.stroke();
+  const ly = y + (H - y) * .45;
+  for (let k = 0; k < 3; k++) {
+    const a = -1.57 + k * 2.1;
+    ellipse(x - 5*S + Math.cos(a) * 7*S, ly + Math.sin(a) * 7*S, 8*S, 6*S, rgb(p.leaf), a);
+  }
+  for (let k = 0; k < 5; k++) {
+    const a = k * 1.2566 + ph * .2;
+    ellipse(fx + Math.cos(a) * r * .62, y + Math.sin(a) * r * .5, r * .62, r * .46,
+            rgb(k % 2 ? p.flower : mix(p.flower, p.lit, .35)), a);
+  }
+  ellipse(fx, y, r * .26, r * .22, rgb(mix(p.rock, p.flower, .25)));
+}
+
+function foreground(p, t) {
+  const narrow = W < 720;
+  const w = narrow ? W * .34 : Math.min(W * .3, 400), h = Math.min(H * .2, 220);
+  [-1, 1].forEach(side => {
+    const X = f => side < 0 ? w * f : W - w * f;
+    const hh = side < 0 ? h : h * .7;
+    poly([[X(-.1), H - hh], [X(.3), H - hh * .72], [X(.6), H - hh * .3], [X(1), H + 4], [X(-.1), H + 4]], rgb(mix(p.rock, [0,0,0], .2)));
+    const spots = [[.06,1.05,15],[.2,.8,12],[.36,.9,14],[.5,.55,11],[.14,.45,13],[.42,.28,12],[.68,.36,14],[.28,.14,10],[.8,.12,11]];
+    spots.forEach(([fx, fy, r], i) => flower(X(fx), H - hh * fy, r * S * (narrow ? .85 : 1), p, t, i * 2.3 + side));
+  });
+}
+
+/* ---------- bouteille ---------- */
+function sheet(x, w, h) {
+  g.fillStyle = '#fbf0da'; g.fillRect(x - w / 2, -h / 2, w, h);
+  if (h > 30) { g.fillStyle = 'rgba(130,90,70,.4)'; for (let y = -h / 2 + 12; y < h / 2 - 8; y += 11) g.fillRect(x - w / 2 + 7, y, w - 14, 1.5); }
+  else { g.fillStyle = '#e0533f'; g.fillRect(x - 3, -h / 2 - 1, 6, h + 2); }
+}
+
+// o.paper : position et hauteur de la feuille ; o.cork : décalage du bouchon
+function bottle(x, y, s, ang, alpha, p, o = {}) {
+  g.save(); g.translate(x, y); g.rotate(ang); g.scale(s, s); g.globalAlpha = alpha;
+  const body = () => {
+    g.beginPath(); g.moveTo(-62, -22);
+    g.lineTo(16, -22); g.bezierCurveTo(32, -22, 36, -9, 48, -9);
+    g.lineTo(68, -9); g.lineTo(68, 9); g.lineTo(48, 9);
+    g.bezierCurveTo(36, 9, 32, 22, 16, 22); g.lineTo(-62, 22);
+    g.quadraticCurveTo(-72, 22, -72, 10); g.lineTo(-72, -10); g.quadraticCurveTo(-72, -22, -62, -22);
+    g.closePath();
+  };
+  body(); g.fillStyle = rgb(p.glass, .42); g.fill();
+  if (o.paper) sheet(o.paper.x, 62, o.paper.h);
+  body(); g.strokeStyle = rgb(mix(p.glass, [255,255,255], .45), .95); g.lineWidth = 2.5; g.stroke();
+  g.fillStyle = rgb([255,255,255], .55); g.fillRect(-58, -15, 68, 4); g.fillRect(16, -13, 8, 3);
+  g.fillStyle = rgb(p.glass, .9); g.fillRect(63, -11, 6, 22);
+  const [cx, cy] = o.cork || [0, 0];
+  g.fillStyle = '#b9835a'; g.fillRect(68 + cx, -7 + cy, 14, 14);
+  g.restore();
+}
+
+const lerp = (a, b, k) => a + (b - a) * k;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ease = k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
+const btn = document.getElementById('send');
+
+/* ---------- le bras ---------- */
+const unit = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay) || 1; return [(bx - ax) / l, (by - ay) / l, l]; };
+
+function stroke(pts, w, color) {
+  g.beginPath(); g.moveTo(...pts[0]);
+  if (pts.length === 3) g.quadraticCurveTo(...pts[1], ...pts[2]); else g.lineTo(...pts[1]);
+  g.lineWidth = w; g.lineCap = 'round'; g.strokeStyle = color; g.stroke();
+}
+
+// un os effilé : deux ronds reliés
+function bone([ax, ay], ra, [bx, by], rb, color) {
+  const [ux, uy] = unit(ax, ay, bx, by);
+  poly([[ax - uy*ra, ay + ux*ra], [bx - uy*rb, by + ux*rb], [bx + uy*rb, by - ux*rb], [ax + uy*ra, ay - ux*ra]], color);
+  ellipse(ax, ay, ra, ra, color); ellipse(bx, by, rb, rb, color);
+}
+
+// membre au contour galbé : profil = [position de 0 à 1, demi-largeur côté gauche, côté droit]
+function limb(a, b, profile, s, color) {
+  const [ux, uy, len] = unit(...a, ...b);
+  const side = (k, w, d) => [a[0] + ux*len*k - uy*w*s*d, a[1] + uy*len*k + ux*w*s*d];
+  const pts = [...profile.map(([k, l]) => side(k, l, 1)), ...[...profile].reverse().map(([k, , r]) => side(k, r, -1))];
+  const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+  g.beginPath(); g.moveTo(...mid(pts[pts.length - 1], pts[0]));
+  pts.forEach((p, i) => g.quadraticCurveTo(...p, ...mid(p, pts[(i + 1) % pts.length])));
+  g.fillStyle = color; g.fill();
+}
+
+// doigts : [articulations fermées, articulations ouvertes, épaisseur], de l'auriculaire à l'index
+const FINGERS = [
+  [[[-40,30],[-33,14],[-30,-1],[-35,-10]], [[-40,30],[-30,13],[-22,0],[-16,-10]], 6.2],
+  [[[-27,29],[-19,10],[-15,-7],[-20,-18]], [[-27,29],[-15,9],[-5,-7],[3,-20]], 7.1],
+  [[[-12,28],[-3,9],[0,-9],[-6,-20]],      [[-12,28],[2,8],[13,-9],[22,-24]],   7.6],
+  [[[3,27],[13,10],[15,-6],[9,-16]],       [[3,27],[20,12],[34,-2],[45,-14]],   7.3]
+];
+const THUMB = [[[-40,40],[-55,18],[-51,-7],[-33,-21]], [[-40,40],[-62,22],[-72,0],[-76,-20]], 9.5];
+
+// pose : centre de la bouteille (x, y), taille s, angle a, fermeture de la main grip (0 à 1)
+function held(pose, p, withBottle) {
+  const { x, y, s, a, grip = 1 } = pose, b = home();
+  const skin = mix([228,164,126], p.rock, .18), dark = mix(skin, [112,48,52], .34),
+        deep = mix(skin, [80,30,44], .55), light = mix(skin, [255,226,205], .4);
+  const at = ([lx, ly]) => [x + (lx * Math.cos(a) - ly * Math.sin(a)) * s, y + (lx * Math.sin(a) + ly * Math.cos(a)) * s];
+  const open = (closed, spread) => closed.map((pt, i) => at([lerp(spread[i][0], pt[0], grip), lerp(spread[i][1], pt[1], grip)]));
+
+  // épaule hors écran ; le coude plie pour atteindre le poignet
+  const wrist = at([-30, 44]);
+  const shoulder = [b.x + 360 * b.s, H + 190 * b.s];
+  const [ux, uy, d] = unit(...shoulder, ...wrist);
+  const L = d * .515, bend = Math.sqrt(Math.max(0, L*L - d*d/4));
+  const sign = -uy > 0 ? 1 : -1;
+  const elbow = [shoulder[0] + ux*d/2 - uy*bend*sign, shoulder[1] + uy*d/2 + ux*bend*sign];
+
+  // avant-bras : poignet fin, muscle renflé près du coude
+  limb(wrist, elbow, [[-.03,15,15],[.12,15,16],[.4,23,21],[.68,31,26],[.9,28,27],[1.04,24,24]], s, rgb(skin));
+  limb(wrist, elbow, [[.02,-6,15],[.3,-9,18],[.66,-12,25],[1,-10,24]], s, rgb(dark, .45));
+  limb(wrist, elbow, [[.06,11,-7],[.4,18,-11],[.68,24,-16],[.92,20,-14]], s, rgb(light, .4));
+
+  // manche retroussée
+  const k = .66, cuff = [lerp(wrist[0], elbow[0], k), lerp(wrist[1], elbow[1], k)];
+  limb(cuff, elbow, [[0,34,30],[.5,37,34],[1.12,40,40]], s, rgb(p.leaf));
+  limb(elbow, shoulder, [[-.08,40,40],[.4,48,46],[1,62,60]], s, rgb(p.leaf));
+  ellipse(...elbow, 39 * s, 39 * s, rgb(p.leaf));
+  const [cx, cy] = unit(...wrist, ...elbow);
+  [0, 15].forEach((o, i) => bone([cuff[0] + cx*o*s - cy*29*s, cuff[1] + cy*o*s + cx*29*s], 8*s,
+                                 [cuff[0] + cx*o*s + cy*26*s, cuff[1] + cy*o*s - cx*26*s], 8*s,
+                                 rgb(mix(p.leaf, p.foam, i ? .18 : .34))));
+  [[-.02,.5],[.1,-.45]].forEach(([o, side]) => stroke([
+    [elbow[0] + (shoulder[0]-elbow[0])*o - cy*34*s*side, elbow[1] + (shoulder[1]-elbow[1])*o + cx*34*s*side],
+    [elbow[0] + (shoulder[0]-elbow[0])*(o+.16), elbow[1] + (shoulder[1]-elbow[1])*(o+.16)]], 3.5 * s, rgb(mix(p.leaf, p.rock, .55))));
+
+  // paume (derrière la bouteille)
+  bone(wrist, 16 * s, at([-30, 28]), 23 * s, rgb(skin));
+  bone(at([-30, 29]), 21 * s, at([0, 29]), 13 * s, rgb(skin));
+  bone(wrist, 13 * s, at([2, 33]), 8 * s, rgb(skin));
+
+  if (withBottle) bottle(x, y, s, a, 1, p, { paper: ROLLED });
+
+  const digit = (pts, w) => {
+    const r = [w * 1.14, w, w * .9, w * .74].map(v => v * s);
+    for (let i = 0; i < 3; i++) bone(pts[i], r[i] + 1.3 * s, pts[i+1], r[i+1] + 1.3 * s, rgb(deep, .8));
+    for (let i = 0; i < 3; i++) bone(pts[i], r[i], pts[i+1], r[i+1], rgb(skin));
+    for (let i = 0; i < 3; i++) stroke([[pts[i][0] - 1.5*s, pts[i][1] - 2.5*s], [pts[i+1][0] - 1.5*s, pts[i+1][1] - 2.5*s]], r[i+1] * .5, rgb(light, .5));
+    for (let i = 1; i < 3; i++) { // plis des articulations
+      const [vx, vy] = unit(...pts[i-1], ...pts[i+1]);
+      stroke([[pts[i][0] - vy*r[i]*.7, pts[i][1] + vx*r[i]*.7], [pts[i][0] + vx*2*s, pts[i][1] + vy*2*s], [pts[i][0] + vy*r[i]*.7, pts[i][1] - vx*r[i]*.7]], 1.1 * s, rgb(dark, .85));
+    }
+    const [vx, vy] = unit(...pts[2], ...pts[3]), turn = Math.atan2(vy, vx);
+    const nx = lerp(pts[2][0], pts[3][0], .72), ny = lerp(pts[2][1], pts[3][1], .72);
+    ellipse(nx, ny, r[3] * .98, r[3] * .64, rgb(dark, .7), turn);
+    ellipse(nx + vx*.4*s, ny + vy*.4*s, r[3] * .84, r[3] * .5, rgb(mix(skin, [255,196,186], .55)), turn);
+    ellipse(nx + vx*r[3]*.45, ny + vy*r[3]*.45, r[3] * .22, r[3] * .36, rgb([255,240,232], .75), turn);
+  };
+  FINGERS.forEach(([closed, spread, w]) => digit(open(closed, spread), w));
+  // éminence du pouce, puis le pouce
+  const thumb = open(THUMB[0], THUMB[1]);
+  bone(wrist, 13 * s, thumb[1], 12 * s, rgb(skin));
+  digit(thumb, THUMB[2]);
+  stroke([at([-44, 26]), at([-33, 35]), at([-20, 37])], 1.3 * s, rgb(dark, .7));
+}
+
+/* ---------- le trajet : repos → mise en bouteille → prête → bras → vol → dérive → retour ---------- */
+let state = 'rest', since = 0, drag = null, fly = null;
+const ROLLED = { x: -17, h: 14 };
+const home = () => ({ x: W / 2, y: H * .715, s: Math.max(.75, S * 1.05), a: -.16 });
+const away = b => ({ x: b.x + Math.min(W * .4, 340), y: H + 150 * b.s, s: b.s, a: .45, grip: .2 });
+// passage d'une pose à l'autre ; « arc » courbe la trajectoire de la main
+const between = (a, b, k, arc = [0, 0]) => {
+  const bow = Math.sin(Math.PI * clamp(k, 0, 1));
+  return { x: lerp(a.x, b.x, k) + arc[0] * bow, y: lerp(a.y, b.y, k) + arc[1] * bow,
+           s: lerp(a.s, b.s, k), a: lerp(a.a, b.a, k), grip: lerp(a.grip ?? 1, b.grip ?? 1, k) };
+};
+const easeOut = k => 1 - Math.pow(1 - k, 3);
+const span = (e, from, to) => clamp((e - from) / (to - from), 0, 1);
+
+// après le lâcher : la main s'ouvre, poursuit sa course, retombe et se retire
+function followThrough(e, b) {
+  const f = fly.from, start = { x: f.x * W, y: f.y * H, s: f.s, a: f.a, grip: 1 };
+  const end = { x: start.x - 120 * b.s, y: start.y + 5 * b.s, s: f.s * .96, a: f.a - .55, grip: 0 };
+  const low = { x: end.x + 10 * b.s, y: end.y + 75 * b.s, s: f.s, a: end.a + .25, grip: .3 };
+  let pose;
+  if (e < .34) pose = { ...between(start, end, easeOut(e / .34), [0, -45 * b.s]), grip: 1 - easeOut(span(e, 0, .14)) };
+  else if (e < .7) pose = between(end, low, ease(span(e, .34, .7)));
+  else pose = between(low, away(b), ease(span(e, .7, 1.5)));
+  return pose;
+}
+
+function setState(next) {
+  state = next; since = performance.now();
+  btn.disabled = !(next === 'rest' || next === 'ready');
+  btn.textContent = next === 'ready' ? 'Lancer la bouteille' : 'Envoyer une bouteille à la mer';
+  document.getElementById('hint').hidden = document.getElementById('edit').hidden = next !== 'ready';
+  cv.className = next === 'ready' ? 'grab' : '';
+}
+
+// vx, vy en pixels par seconde : plus le geste est vif, plus elle tombe loin
+function throwBottle(from, vx, vy) {
+  const power = clamp((-vy - 200) / 2200, 0, 1);
+  const tx = clamp(from.x + vx * .22, W * .12, W * .88) / W;
+  fly = { from: { x: from.x / W, y: from.y / H, s: from.s, a: from.a }, tx, ty: lerp(.45, .345, power), ts: from.s * lerp(.62, .38, power) };
+  fly.t0 = performance.now();
+  setState('fly');
+}
+
+function splash(x, y, s, e, p) {
+  for (let i = 0; i < 3; i++) {
+    const q = e - i * .22;
+    if (q < 0 || q > 1.1) continue;
+    g.beginPath(); g.ellipse(x, y, (20 + q * 120) * s, (5 + q * 24) * s, 0, 0, 7);
+    g.strokeStyle = rgb(p.foam, .9 * (1 - q / 1.1)); g.lineWidth = 2.5 * s; g.stroke();
+  }
+  if (e < .8) for (let i = 0; i < 14; i++) {
+    const a = -Math.PI * (.12 + .76 * i / 13), v = (90 + (i * 37) % 80) * s;
+    ellipse(x + Math.cos(a) * v * e * 1.4, y + Math.sin(a) * v * e * 2 + 190 * s * e * e, 3.5 * s, 3.5 * s, rgb(p.foam, 1 - e / .8));
+  }
+}
+
+/* ---------- les bouteilles qui s'échouent ---------- */
+const LETTERS = [
+  ["Aujourd'hui j'ai marché sans regarder mon téléphone. La mer faisait le même bruit que quand j'avais huit ans. Je te souhaite une heure comme celle-là.", "Lou"],
+  ["Si tu lis ceci un jour difficile : il passera. J'en ai eu aussi, et je suis encore là pour t'écrire.", "quelqu'un de la côte"],
+  ["J'apprends le violon à cinquante-deux ans. C'est affreux à entendre et je n'ai jamais été aussi contente.", "Mireille"],
+  ["Question sérieuse : quelle est la dernière chose qui t'a fait rire tout seul ? Moi, un chien qui poursuivait l'écume.", "Sam"],
+  ["Je n'ai rien d'important à dire. Je voulais juste que quelqu'un, quelque part, sache que le ciel était orange ce soir.", "N."],
+  ["Appelle la personne à qui tu penses depuis des semaines. C'est tout, c'est mon message.", "un inconnu"]
+];
+const found = { phase: 'none', since: 0, next: performance.now() + 12000, side: 0, letter: Math.floor(Math.random() * LETTERS.length) };
+const foundButton = document.getElementById('found');
+const setFound = phase => { found.phase = phase; found.since = performance.now(); };
+
+function washUp() {
+  if (found.phase !== 'none') return;
+  found.side = Math.random() < .5 ? 0 : 1;
+  found.letter = (found.letter + 1) % LETTERS.length;
+  setFound('arrive');
+}
+
+function drawFound(now, p) {
+  if (found.phase === 'none' && state === 'rest' && now > found.next && !document.querySelector('dialog[open]')) washUp();
+  const e = (now - found.since) / 1000, b = home();
+  const fx = found.side ? .68 : .36, x = fx * W, y = H * .615, s = b.s * .72, a = found.side ? .22 : -.3;
+  foundButton.hidden = !(found.phase === 'beach' && state === 'rest');
+  if (found.phase === 'none') return;
+  if (found.phase === 'beach') {
+    ellipse(x + 6, y + 17 * s, 80 * s, 9 * s, rgb(p.rock, .25));
+    bottle(x, y, s, a, 1, p, { paper: ROLLED });
+    foundButton.style.left = `${x}px`; foundButton.style.top = `${y}px`;
+    return;
+  }
+  // elle arrive du large, ou y repart
+  const leaving = found.phase === 'leave';
+  const q = clamp(e / (leaving ? 4.5 : 6), 0, 1), k = leaving ? 1 - ease(q) : ease(q); // k : 0 au large, 1 sur le sable
+  const water = 1 - clamp((k - .8) / .2, 0, 1);
+  const bx = x + (1 - k) * (found.side ? -.12 : .12) * W, by = lerp(H * .36, y, k) + Math.sin(e * 3) * 5 * water;
+  const bs = s * lerp(.3, 1, k), alpha = clamp(k * 5, 0, 1);
+  ellipse(bx, by + 18 * bs, (80 + Math.sin(e * 4) * 10) * bs, 9 * bs, rgb(p.foam, .65 * water * alpha));
+  bottle(bx, by, bs, a + Math.sin(e * 2.4) * .3 * water, alpha, p, { paper: ROLLED });
+  if (q >= 1) {
+    if (leaving) { setFound('none'); found.next = now + 60000 + Math.random() * 60000; }
+    else { setFound('beach'); toast("Une bouteille vient de s'échouer."); }
+  }
+}
+
+function drawBottle(now, p, hy) {
+  const e = (now - since) / 1000, b = home();
+  const shadow = a => ellipse(b.x + 8, b.y + 17 * b.s, 82 * b.s, 9 * b.s, rgb(p.rock, .25 * a));
+
+  if (state === 'rest') { shadow(1); bottle(b.x, b.y, b.s, b.a, 1, p); }
+
+  else if (state === 'pack') {
+    shadow(1);
+    const roll = ease(clamp(e / 1.1, 0, 1)), slide = ease(clamp((e - 1.2) / 1, 0, 1)), cork = ease(clamp((e - 2.25) / .45, 0, 1));
+    const out = ease(clamp(e / .4, 0, 1)) * (1 - cork);
+    bottle(b.x, b.y, b.s, b.a, 1, p, { paper: { x: lerp(128, ROLLED.x, slide), h: lerp(112, ROLLED.h, roll) }, cork: [8 * out, -46 * out] });
+    if (e > 2.9) setState('ready');
+  }
+
+  else if (state === 'ready') {
+    if (drag) {
+      const q = clamp((b.y - drag.y) / (H * .25), 0, 1);
+      held({ x: drag.x, y: drag.y, s: b.s * (1 - q * .12), a: b.a - q * 1.1 }, p, true);
+    } else {
+      shadow(1);
+      bottle(b.x, b.y - Math.abs(Math.sin(e * 2.2)) * 9 * S, b.s, b.a, 1, p, { paper: ROLLED });
+    }
+  }
+
+  else if (state === 'throw') { // tendre la main, saisir, soulever, armer, fouetter, lâcher
+    const rest = { x: b.x, y: b.y, s: b.s, a: b.a, grip: 1 };
+    const near = { ...rest, grip: 0 };
+    const lift = { x: b.x + 10 * b.s, y: b.y - 55 * b.s, s: b.s * 1.02, a: -.02, grip: 1 };
+    const wind = { x: b.x + 135 * b.s, y: b.y - 5 * b.s, s: b.s * 1.12, a: .75, grip: 1 };
+    const release = { x: b.x - 45 * b.s, y: b.y - H * .2, s: b.s * .84, a: -.95, grip: 1 };
+    const lying = () => { shadow(1); bottle(b.x, b.y, b.s, b.a, 1, p, { paper: ROLLED }); };
+    if (e < .75) { lying(); held(between(away(b), near, easeOut(e / .75), [-20 * b.s, -60 * b.s]), p, false); }
+    else if (e < 1.1) { shadow(1); held({ ...rest, grip: ease(span(e, .75, 1.05)) }, p, true); }
+    else if (e < 1.42) { const q = ease(span(e, 1.1, 1.42)); shadow(1 - q); held(between(rest, lift, q), p, true); }
+    else if (e < 2.05) held(between(lift, wind, ease(span(e, 1.42, 2.05)), [0, 45 * b.s]), p, true);
+    else if (e < 2.2) held({ ...wind, x: wind.x + Math.sin(span(e, 2.05, 2.2) * Math.PI) * 9 * b.s }, p, true);
+    else if (e < 2.5) held(between(wind, release, Math.pow(span(e, 2.2, 2.5), 2.1), [15 * b.s, -H * .07]), p, true);
+    else { throwBottle(release, -240, -1300); drawBottle(now, p, hy); }
+  }
+
+  else if (state === 'fly') {
+    const f = fly.from, q = clamp(e / 1.15, 0, 1);
+    const x = lerp(f.x, fly.tx, q) * W, y = lerp(f.y, fly.ty, q) * H - Math.sin(q * Math.PI) * H * .2;
+    bottle(x, y, lerp(f.s, fly.ts, q), lerp(f.a, f.a - Math.PI * 2 - 1.2, q), 1, p, { paper: ROLLED });
+    if (q >= 1) setState('drift');
+  }
+
+  else if (state === 'drift') {
+    const q = clamp((e - 1) / 9, 0, 1), s = lerp(fly.ts, fly.ts * .14, q);
+    const x = lerp(fly.tx, lerp(fly.tx, .4, .6), q) * W;
+    const y = lerp(fly.ty * H, hy + 8, 1 - Math.pow(1 - q, 1.6)) + Math.sin(e * 3) * 5 * (1 - q);
+    splash(fly.tx * W, fly.ty * H + 8, fly.ts, e, p);
+    if (e > .12) { // elle flotte : le bas reste sous l'eau
+      const fade = q > .9 ? (1 - q) * 10 : 1;
+      g.save(); g.beginPath(); g.rect(0, 0, W, y + 34 * s); g.clip();
+      bottle(x, y + Math.max(0, .5 - e) * 60 * s, s, -1.3 + Math.sin(e * 2.2) * .22, fade, p, { paper: ROLLED });
+      g.restore();
+      ellipse(x, y + 34 * s, (38 + Math.sin(e * 4) * 8) * s, 5 * s, rgb(p.foam, .8 * fade));
+    }
+    if (q >= 1) { setState('back'); toast("Votre bouteille est partie. Page de test : rien n'a été envoyé."); }
+  }
+
+  else { // une nouvelle bouteille vide réapparaît
+    const q = clamp(e / 1.6, 0, 1);
+    shadow(q); bottle(b.x, b.y, b.s, b.a, q, p);
+    if (q >= 1) setState('rest');
+  }
+
+  if (fly && (state === 'fly' || state === 'drift')) {
+    const t = Math.max(0, (now - fly.t0) / 1000);
+    if (t < 1.5) held(followThrough(t, b), p, false);
+  }
+}
+
+/* ---------- rivage ---------- */
+const N = 90;
+const wet = new Float32Array(N + 1);
+function front(x, t) {
+  const tide = Math.sin(t * .72) * H * .028 + Math.sin(t * .31 + 2) * H * .007;
+  return H * .505 + (.5 - x / W) * H * .045 + tide
+       + Math.sin(x / (150*S) + t * .45) * 15 * S + Math.sin(x / (63*S) - t * .8) * 8 * S
+       + Math.sin(x / (29*S) + t * 1.3) * 2.5 * S;
+}
+function shoreShape(off, fill, hy, t, arr) {
+  g.beginPath(); g.moveTo(0, hy);
+  g.lineTo(W, hy);
+  for (let i = N; i >= 0; i--) {
+    const x = i / N * W;
+    g.lineTo(x, (arr ? arr[i] : front(x, t)) + off);
+  }
+  g.closePath(); g.fillStyle = fill; g.fill();
+}
+
+/* ---------- boucle ---------- */
+let last = performance.now(), clock = 0, chipText = '';
+const slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? .25 : 1;
+
+function frame(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  clock += dt * slow; const t = clock;
+
+  const h = hourNow(), times = sunTimes(), el = elevation(h, times);
+  const kind = weatherFor(h), target = TARGET[kind];
+  const k = Math.min(1, dt * 1.5);
+  const real = live && forcedWeather === 'auto' && forcedHour === null;
+  const cloudGoal = real && (kind === 'clair' || kind === 'nuages') ? Math.max(.1, live.cloud) : target[0];
+  wx.snow = lerp(wx.snow, kind === 'neige' ? 1 : 0, k);
+  wx.cloud = lerp(wx.cloud, cloudGoal, k); wx.rain = lerp(wx.rain, target[1], k); wx.fog = lerp(wx.fog, target[2], k);
+  const p = palette(el, Math.max(0, wx.cloud - .25) * .35 + wx.rain * .2);
+
+  const hy = H * .29;
+  const day = h >= times.rise && h <= times.set;
+  const span = day ? times.set - times.rise : 24 - (times.set - times.rise);
+  const prog = day ? (h - times.rise) / span : ((h - times.set + 24) % 24) / span;
+  const arc = Math.sin(Math.PI * prog);
+  const sx = W * (.09 + .6 * prog), sy = hy - 6 - arc * (hy - 110) * (day ? Math.min(1, .45 + Math.max(0, times.lat ? elevation(times.noon, times) : 40) / 90) : .8);
+
+  // ciel
+  let gr = g.createLinearGradient(0, 0, 0, hy);
+  gr.addColorStop(0, rgb(p.skyTop)); gr.addColorStop(.5, rgb(p.skyMid)); gr.addColorStop(1, rgb(p.skyLow));
+  g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
+
+  const night = Math.max(0, Math.min(1, (-el - 2) / 8));
+  if (night > 0) stars.forEach(([x, y, r, ph]) =>
+    ellipse(x * W, y * hy * .92, r, r, rgb([255,250,235], night * (1 - wx.cloud * .8) * (.6 + .4 * Math.sin(t * 1.5 + ph)))));
+
+  // soleil ou lune
+  const bright = 1 - wx.cloud * .45 - wx.fog * .35;
+  const R = 30 * S;
+  const sunCol = day ? mix([255,120,90], [255,244,196], Math.max(0, Math.min(1, el / 16))) : [232,238,255];
+  gr = g.createRadialGradient(sx, sy, R * .5, sx, sy, R * (day ? 5 : 3.2));
+  gr.addColorStop(0, rgb(sunCol, .45 * bright)); gr.addColorStop(1, rgb(sunCol, 0));
+  g.fillStyle = gr; g.fillRect(0, 0, W, hy);
+  g.save(); g.beginPath(); g.rect(0, 0, W, hy); g.clip();
+  ellipse(sx, sy, day ? R : R * .72, day ? R : R * .72, rgb(sunCol, Math.max(.15, bright)));
+  if (!day) ellipse(sx + R * .28, sy - R * .16, R * .62, R * .62, rgb(mix(p.skyTop, p.skyMid, Math.min(1, sy / hy * 1.4)), .92));
+  g.restore();
+
+  // nuages
+  clouds.forEach(([x, y, s, v], i) => {
+    if (i / clouds.length > wx.cloud) return;
+    const cx = ((x * W + t * v * 5) % (W + 260)) - 130;
+    cloud(cx, 40 + y * hy * .62, s * S * (.8 + wx.cloud * .5), rgb(mix(p.skyLow, [255,255,255], el > 0 ? .5 : .08), .55));
+  });
+
+  coast(p, hy);
+
+  // mer
+  gr = g.createLinearGradient(0, hy, 0, H * .56);
+  gr.addColorStop(0, rgb(p.seaFar)); gr.addColorStop(1, rgb(p.seaNear));
+
+  // sable, puis sable mouillé qui sèche, puis l'eau
+  let sg = g.createLinearGradient(0, H * .46, 0, H);
+  sg.addColorStop(0, rgb(p.sand)); sg.addColorStop(1, rgb(p.sandDark));
+  g.fillStyle = sg; g.fillRect(0, hy, W, H - hy);
+  for (let i = 0; i <= N; i++) wet[i] = Math.max(front(i / N * W, t) + 16 * S, wet[i] - dt * H * .008);
+  shoreShape(0, rgb(p.wet, .7), hy, t, wet);
+  grains.forEach(([x, y]) => ellipse(x * W, H * .6 + y * H * .4, 1.4 * S, 1 * S, rgb(p.rock, .16)));
+
+  shoreShape(15 * S, rgb(p.foam, .55), hy, t);
+  shoreShape(0, rgb(p.foam), hy, t);
+  shoreShape(-17 * S, rgb(mix(p.foam, p.seaNear, .45)), hy, t);
+  shoreShape(-34 * S, gr, hy, t);
+
+  // houle qui vient vers la plage
+  g.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const q = ((t * .045 + i / 9) % 1);
+    const y = hy + 4 + q * q * (H * .41 - hy);
+    g.strokeStyle = rgb(p.foam, Math.sin(q * Math.PI) * .34); g.lineWidth = 1 + q * 3 * S;
+    for (let j = 0; j < 7; j++) {
+      const cx = ((j * .173 + i * .39) % 1) * W * 1.1 - W * .05, len = (18 + q * 90) * S;
+      g.beginPath(); g.moveTo(cx - len, y);
+      g.quadraticCurveTo(cx, y - (3 + 8 * q) * S * (1 + .4 * Math.sin(t * 1.6 + j + i)), cx + len, y);
+      g.stroke();
+    }
+  }
+
+  // reflet du soleil
+  if (bright > .3) for (let i = 0; i < 26; i++) {
+    const q = i / 26, y = hy + 5 + q * (H * .44 - hy - 5);
+    const wob = Math.sin(t * 1.8 + i * 2.4);
+    const len = (8 + q * 40) * S * (.6 + .4 * Math.sin(t * 2.3 + i * 1.7));
+    g.fillStyle = rgb(sunCol, (.65 - q * .4) * bright * (day ? 1 : .7));
+    g.fillRect(sx + wob * (6 + q * 30) * S - len / 2, y, len, 1.5 + q * 2);
+  }
+
+  // rochers et herbes
+  rock(W * .12, H * .63, S * .95, p);
+  rock(W * .2, H * .645, S * .55, p);
+  rock(W * .85, H * .66, S * 1.45, p);
+  grass(W * .065, H * .635, S, p, t);
+  grass(W * .79, H * .665, S, p, t);
+  grass(W * .93, H * .72, S * .8, p, t);
+
+  foreground(p, t);
+  drawFound(now, p);
+  drawBottle(now, p, hy);
+
+  // brume et pluie
+  if (wx.fog > .02) {
+    gr = g.createLinearGradient(0, 0, 0, H * .75);
+    const c = mix(p.skyLow, [215,220,225], el > 0 ? .5 : .1);
+    gr.addColorStop(0, rgb(c, .25 * wx.fog)); gr.addColorStop(.4, rgb(c, .72 * wx.fog)); gr.addColorStop(1, rgb(c, 0));
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+  }
+  if (wx.rain > .02) {
+    g.strokeStyle = rgb([205,225,245], .4 * wx.rain); g.lineWidth = 1.2;
+    g.beginPath();
+    drops.forEach(([x, y, v]) => {
+      const yy = ((y * H + t * v * 900) % (H + 40)) - 20, xx = ((x * W - t * v * 140) % W + W) % W;
+      g.moveTo(xx, yy); g.lineTo(xx - 3, yy + 17 * v);
+    });
+    g.stroke();
+  }
+
+  if (wx.snow > .02) drops.forEach(([x, y, v], i) => {
+    const yy = ((y * H + t * v * 60) % (H + 20)) - 10, xx = ((x * W + Math.sin(t * v + i) * 18) % W + W) % W;
+    ellipse(xx, yy, v * 2.2, v * 2.2, rgb([255,255,255], .85 * wx.snow));
+  });
+
+  const moment = el < -6 ? 'Nuit' : el < 4 ? (h < times.noon ? 'Aube' : 'Crépuscule') : h < times.noon - 1 ? 'Matin' : h < times.noon + 2 ? 'Midi' : h < times.set - 1.5 ? 'Après-midi' : 'Soir';
+  const txt = `${fmt(h)} · ${moment} · ${NAMES[kind]}` + (real ? ` · ${live.temp} °C` : forcedWeather === 'auto' ? ' (simulé)' : '');
+  if (txt !== chipText) document.getElementById('meteo').textContent = chipText = txt;
+  if (forcedHour === null) { hourInput.value = h; hourOut.value = fmt(h); }
+
+  requestAnimationFrame(frame);
+}
+
+function fmt(h) {
+  const m = Math.floor(h * 60);
+  return `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+}
+
+/* ---------- interface ---------- */
+const $ = id => document.getElementById(id);
+const hourInput = $('hour'), hourOut = $('hourOut'), dlg = $('dlg'), msg = $('msg'), nav = $('nav');
+
+let toastTimer;
+function toast(text) {
+  const el = $('toast'); el.textContent = text; el.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('show'), 3500);
+}
+
+const nameInput = $('name'), roll = $('roll');
+function openPaper() {
+  $('date').textContent = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  dlg.returnValue = ''; dlg.showModal(); msg.focus();
+}
+msg.oninput = () => { $('count').textContent = `${msg.value.length} / 600`; roll.disabled = !msg.value.trim(); };
+nameInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!roll.disabled) roll.click(); } };
+function clearPaper() { msg.value = ''; msg.oninput(); }
+
+btn.onclick = () => {
+  if (state !== 'ready') return openPaper();
+  clearPaper(); setState('throw');
+};
+$('edit').onclick = openPaper;
+dlg.addEventListener('close', () => {
+  if (dlg.returnValue !== 'go') return;           // le brouillon reste sur la feuille
+  if (state === 'rest') setState('pack');
+});
+
+// lancer à la main
+const near = e => { const b = home(); return Math.hypot(e.clientX - b.x, e.clientY - b.y) < 100 * b.s; };
+cv.onpointerdown = e => {
+  if (state !== 'ready' || !near(e)) return;
+  cv.setPointerCapture(e.pointerId); cv.className = 'grabbing';
+  drag = { x: e.clientX, y: e.clientY, trail: [[e.clientX, e.clientY, e.timeStamp]] };
+};
+cv.onpointermove = e => {
+  if (!drag) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  drag.trail.push([e.clientX, e.clientY, e.timeStamp]);
+  while (drag.trail.length > 2 && e.timeStamp - drag.trail[0][2] > 120) drag.trail.shift();
+};
+cv.onpointerup = e => {
+  if (!drag) return;
+  const [x0, y0, t0] = drag.trail[0], dt = Math.max(16, e.timeStamp - t0) / 1000;
+  const vx = (e.clientX - x0) / dt, vy = (e.clientY - y0) / dt;
+  const b = home(), up = b.y - e.clientY;
+  drag = null;
+  if (vy < -350 || up > H * .12) {
+    const q = clamp(up / (H * .25), 0, 1);
+    clearPaper();
+    throwBottle({ x: e.clientX, y: e.clientY, s: b.s * (1 - q * .12), a: b.a - q * 1.1 }, vx, Math.min(vy, -600));
+  } else cv.className = 'grab';
+};
+cv.onpointercancel = () => { drag = null; };
+
+$('burger').onclick = e => e.currentTarget.setAttribute('aria-expanded', nav.classList.toggle('open'));
+document.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => { nav.classList.remove('open'); toast('Bientôt disponible.'); });
+
+$('locate').onclick = locate;
+const letter = $('letter');
+foundButton.onclick = () => {
+  const [text, sign] = LETTERS[found.letter];
+  $('letterText').textContent = text; $('letterSign').textContent = `— ${sign}`;
+  letter.returnValue = ''; letter.showModal();
+};
+letter.addEventListener('close', () => { if (letter.returnValue === 'back') { setFound('leave'); foundButton.hidden = true; } });
+$('wash').onclick = washUp;
+// position déjà autorisée lors d'une visite précédente : pas besoin de recliquer
+navigator.permissions?.query({ name: 'geolocation' }).then(r => { if (r.state === 'granted') locate(); }).catch(() => {});
+
+$('testBtn').onclick = e => {
+  const panel = $('panel'); panel.hidden = !panel.hidden;
+  e.currentTarget.setAttribute('aria-expanded', !panel.hidden);
+};
+hourInput.oninput = () => { forcedHour = +hourInput.value; hourOut.value = fmt(forcedHour); };
+$('weather').onchange = e => forcedWeather = e.target.value;
+$('now').onclick = () => { forcedHour = null; forcedWeather = $('weather').value = 'auto'; };
+
+requestAnimationFrame(frame);
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+</script>
+</body>
+</html>
