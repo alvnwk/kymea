@@ -604,8 +604,27 @@ const SCENES = {
   cote:      { name: 'La côte', tint: {} },
   tropiques: { name: 'Lagon', tint: { seaFar: [20,130,190], seaNear: [60,215,200], sand: [255,236,196], sandDark: [236,200,150], rock: [96,84,92], lit: [222,180,140], leaf: [30,160,100], flower: [255,90,130] } },
   phare:     { name: 'Le phare', tint: { seaFar: [38,78,110], seaNear: [66,128,146], sand: [206,192,170], sandDark: [164,150,134], rock: [84,86,100], lit: [176,168,160], leaf: [104,142,80], flower: [176,130,220] } },
-  banquise:  { name: 'Banquise', tint: { seaFar: [34,82,126], seaNear: [76,150,180], sand: [240,248,255], sandDark: [190,214,236], rock: [88,124,164], lit: [240,250,255], leaf: [120,170,196], flower: [200,230,255] } }
+  banquise:  { name: 'Banquise', tint: { seaFar: [34,82,126], seaNear: [76,150,180], sand: [240,248,255], sandDark: [190,214,236], rock: [88,124,164], lit: [240,250,255], leaf: [120,170,196], flower: [200,230,255] } },
+  fjord:     { name: 'Fjord', tint: { seaFar: [18,44,62], seaNear: [28,72,86], sand: [150,146,142], sandDark: [104,102,104], rock: [48,62,82], lit: [126,142,160], leaf: [44,96,76], flower: [186,120,210] } }
 };
+// les aurores : de longs rideaux de lumière qui ondulent, visibles la nuit quand le ciel est assez dégagé
+function aurora(hy, t, strength) {
+  if (strength < .03) return;
+  g.save(); g.globalCompositeOperation = 'lighter'; g.lineCap = 'butt';
+  [[.34, [70,255,170], 0], [.22, [90,200,255], 2.1], [.46, [190,110,255], 4.3]].forEach(([top, c, ph], band) => {
+    const step = W / 60;
+    for (let i = 0; i <= 60; i++) {
+      const x = i * step;
+      const y = hy * (top + .3) + Math.sin(i * .11 + t * .22 + ph) * hy * .13 + Math.sin(i * .31 - t * .4 + ph) * hy * .035;
+      const h = hy * (.24 + .12 * Math.sin(i * .19 + t * .5 + ph * 2));
+      const flicker = .55 + .45 * Math.sin(i * .53 + t * (.7 + band * .2) + ph);
+      const gr = g.createLinearGradient(0, y - h, 0, y + h * .16);
+      gr.addColorStop(0, `rgba(${c},0)`); gr.addColorStop(.8, `rgba(${c},${.44 * strength * flicker})`); gr.addColorStop(1, `rgba(${c},0)`);
+      g.fillStyle = gr; g.fillRect(x - step / 2, y - h, step + 1, h * 1.16);
+    }
+  });
+  g.restore();
+}
 function tintScene(p, scene) {
   const light = clamp((p.skyLow[0] * .3 + p.skyLow[1] * .59 + p.skyLow[2] * .11) / 185, .24, 1);
   Object.entries(SCENES[scene].tint).forEach(([key, c]) => p[key] = mix(p[key], c.map(v => v * light), .82));
@@ -625,6 +644,31 @@ function palm(x, y, s, p, t) {
 }
 
 const HORIZONS = {
+  fjord(p, hy, t, night) {
+    aurora(hy, t, night * Math.max(0, 1 - wx.cloud * .7 - wx.fog * .6));
+    const h = Math.min(H * .12, 130), snow = rgb(mix(p.lit, p.skyLow, .2)), far = rgb(mix(p.rock, p.skyLow, .42));
+    // chaînes lointaines, puis les deux parois qui encadrent le bras de mer
+    poly([[W * .18, hy + 2], [W * .36, hy - h * .5], [W * .46, hy - h * .28], [W * .58, hy - h * .62], [W * .82, hy + 2]], far);
+    poly([[W * .53, hy - h * .5], [W * .58, hy - h * .62], [W * .64, hy - h * .49], [W * .59, hy - h * .53]], snow);
+    [[-1, [[0, .92], [.1, .7], [.17, .82], [.26, .46], [.33, .3], [.42, 0]]],
+     [1,  [[0, 1.02], [.08, .86], [.14, .95], [.24, .55], [.3, .4], [.4, 0]]]].forEach(([side, ridge]) => {
+      const X = f => side < 0 ? W * f : W * (1 - f), Y = v => hy + 2 - h * v;
+      poly([[X(-.02), hy + 2], ...ridge.map(([f, v]) => [X(f), Y(v)])], rgb(p.rock));
+      [[0, 1], [2, 3]].forEach(([i]) => {
+        const [f, v] = ridge[i], [nf, nv] = ridge[i + 1];
+        poly([[X(f), Y(v)], [X(lerp(f, nf, .7)), Y(lerp(v, nv, .7))], [X(f + .025), Y(v - .17)], [X(f - .01), Y(v - .13)]], snow);
+      });
+    });
+    // sapins au pied des parois, et une cabane éclairée
+    [[.03,1.1],[.08,.85],[.12,1],[.17,.7],[.9,.8],[.94,1.15],[.98,.9]].forEach(([f, k]) => {
+      const x = W * f, s = k * S;
+      for (let i = 0; i < 3; i++) poly([[x - (9 - i * 2) * s, hy + 2 - i * 8 * s], [x, hy - (15 + i * 8) * s], [x + (9 - i * 2) * s, hy + 2 - i * 8 * s]], rgb(mix(p.leaf, p.rock, .45)));
+    });
+    const cx = W * .77;
+    g.fillStyle = rgb(mix([178,62,52], p.rock, night * .5)); g.fillRect(cx - 11 * S, hy - 11 * S, 22 * S, 13 * S);
+    poly([[cx - 15 * S, hy - 10 * S], [cx, hy - 22 * S], [cx + 15 * S, hy - 10 * S]], rgb(mix(p.lit, p.rock, .55)));
+    g.fillStyle = night > .2 ? '#ffd87a' : rgb(p.foam); g.fillRect(cx - 4 * S, hy - 7 * S, 6 * S, 5 * S);
+  },
   cote: coast,
   tropiques(p, hy, t) {
     ellipse(W * .9, hy, W * .2, 24 * S, rgb(mix(p.leaf, p.skyLow, .35)));
@@ -1473,6 +1517,15 @@ function frame(now) {
     }
   }
 
+  if (scene === 'fjord' && night > .2) {
+    const shine = night * Math.max(0, 1 - wx.cloud * .7 - wx.fog * .6);
+    for (let i = 0; i < 28; i++) {
+      const q = (i % 14) / 14, x = ((i * .137 + .05) % 1) * W + Math.sin(t * .8 + i) * 8 * S;
+      g.fillStyle = `rgba(${i % 3 ? '80,240,170' : '150,130,255'},${.2 * shine * (1 - q) * (.6 + .4 * Math.sin(t * 1.4 + i * 2))})`;
+      g.fillRect(x, hy + 4 + q * H * .13, (14 + q * 26) * S, 2);
+    }
+  }
+
   // reflet du soleil
   if (bright > .3) for (let i = 0; i < 26; i++) {
     const q = i / 26, y = hy + 5 + q * (H * .44 - hy - 5);
@@ -1988,6 +2041,7 @@ $('colors').append(...COLORS.map(([name, hex], i) => {
 }));
 const thumb = (sea, sand, extra) => `<svg viewBox="0 0 120 64" aria-hidden="true"><rect width="120" height="64" fill="#9fd3f5"/>${extra[0]}<rect y="30" width="120" height="34" fill="${sea}"/><path d="M0 47q30-7 60 0t60-2v19H0z" fill="${sand}"/>${extra[1]}</svg>`;
 const THUMBS = {
+  fjord: thumb('#1f4a5c', '#8d8a8a', ['<rect width="120" height="31" fill="#14233f"/><path d="M8 18q26-16 48-3t56-9" stroke="#4dffb0" stroke-width="5" fill="none" opacity=".75"/><path d="M20 9q28-9 50 0t40-4" stroke="#a678ff" stroke-width="3" fill="none" opacity=".7"/><path d="M0 8l12 8 7-3 24 18H0zM120 5l-14 10-7-2-23 18h44z" fill="#3b4d68"/>', '']),
   cote: thumb('#3f7fc4', '#f0b88a', ['<path d="M66 31q14-18 26-13t28-9v22z" fill="#8a4a5c"/>', '<circle cx="12" cy="57" r="3" fill="#f06a86"/><circle cx="24" cy="61" r="3" fill="#f06a86"/>']),
   tropiques: thumb('#35c4be', '#ffe6b8', ['<circle cx="24" cy="14" r="8" fill="#ffe27a"/>', '<path d="M82 31q22-9 30 0z" fill="#ffe6b8"/><path d="M94 30q0-10 5-16" stroke="#7a5a46" stroke-width="2.500" fill="none"/><path d="M99 14q-12-6-18 4q10-6 18-4q-2-10-12-9q12 0 12 9q6-10 16-5q-12-1-16 5q12-4 15 6q-6-8-15-6z" fill="#1e9a66"/>']),
   phare: thumb('#426f8e', '#cdbfa8', ['<path d="M62 31l14-9 24-4 20 6v7z" fill="#5d6070"/>', '<path d="M86 20l2-16h7l2 16z" fill="#fff6ea"/><path d="M87 13h9v4h-9z" fill="#d64236"/><path d="M87 4l4.500-4 4.500 4z" fill="#d64236"/>']),
