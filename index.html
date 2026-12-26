@@ -94,7 +94,7 @@
   #stock { display: flex; gap: 8px; }
   #stock span { flex: 1; padding: 10px; border-radius: 14px; background: rgba(255,240,218,.12); text-align: center; font-size: 13px; color: #e6cdb8; }
   #stock b { display: block; font-size: 24px; color: #fff6ea; }
-  body.bench :is(.meteo, .send, .test, .found, .hint, .edit) { display: none; }
+  body.bench :is(.meteo, .send, .found, .hint, .edit) { display: none; }
   .brand { margin-right: auto; }
 
   .mute { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; }
@@ -152,15 +152,6 @@
            opacity: 0; pointer-events: none; transition: opacity .35s; }
   .toast.show { opacity: 1; }
 
-  .test { position: fixed; z-index: 2; right: 12px; bottom: calc(max(12px, env(safe-area-inset-bottom)) - var(--gap)); text-align: right; }
-  .test > button { padding: 8px 14px; border-radius: 999px; font-size: 12.5px; }
-  .panel { margin-bottom: 8px; padding: 14px; border-radius: 16px; width: 250px; text-align: left; font-size: 13px; }
-  .panel[hidden] { display: none; }
-  .panel label { display: block; margin-bottom: 10px; }
-  .panel input, .panel select { width: 100%; margin-top: 6px; }
-  .panel select { background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.25); border-radius: 8px; padding: 6px; }
-  .panel option { color: #222; }
-  .panel button { font-size: 13px; text-decoration: underline; }
 
   @media (max-width: 420px) { header { padding-left: 12px; gap: 2px; } nav { gap: 2px; } .brand { font-size: 17px; } .tab { min-width: 47px; padding: 5px 4px; font-size: 11px; } .mute { width: 34px; } .avatar { width: 34px; height: 34px; } }
   @media (max-width: 359px) { .brand { display: none; } header { padding-left: 8px; justify-content: space-between; } }
@@ -169,12 +160,10 @@
   html, body { overscroll-behavior: none; }
   body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
   textarea, input { -webkit-user-select: text; user-select: text; }
-  .sign input, .panel select { font-size: 19px; }
-  .panel select { font-size: 16px; }
+  .sign input { font-size: 19px; }
   @media (max-width: 720px) {
     dialog { margin-top: calc(env(safe-area-inset-top) + 14px); }
     .toast { bottom: auto; top: calc(max(14px, env(safe-area-inset-top)) + 108px); }
-    .test > button { padding: 8px 12px; font-size: 12px; }
   }
   @media (max-height: 700px) {
     textarea { height: 128px; }
@@ -278,28 +267,6 @@
 
 <div class="toast glass" id="toast" role="status"></div>
 
-<div class="test">
-  <div class="panel glass" id="panel" hidden>
-    <label>Heure : <output id="hourOut"></output>
-      <input type="range" id="hour" min="0" max="23.99" step="0.05">
-    </label>
-    <label>Météo
-      <select id="weather">
-        <option value="auto">Automatique</option>
-        <option value="clair">Ciel dégagé</option>
-        <option value="nuages">Nuageux</option>
-        <option value="pluie">Pluie</option>
-        <option value="neige">Neige</option>
-        <option value="brume">Brume</option>
-      </select>
-    </label>
-    <button id="hurry">Terminer les attentes</button><br>
-    <button id="wash">Faire échouer une bouteille</button><br>
-    <button id="now">Revenir à l'heure réelle</button>
-  </div>
-  <button class="glass" id="testBtn" aria-expanded="false">Aperçu heure et météo</button>
-</div>
-
 <script>
 const cv = document.getElementById('scene');
 const g = cv.getContext('2d');
@@ -322,10 +289,7 @@ addEventListener('resize', resize);
 resize();
 
 /* ---------- heure, soleil ---------- */
-let forcedHour = null, forcedWeather = 'auto';
-
 function hourNow() {
-  if (forcedHour !== null) return forcedHour;
   const d = new Date();
   return d.getHours() + d.getMinutes() / 60 + d.getSeconds() / 3600;
 }
@@ -425,8 +389,7 @@ setInterval(() => {
 }, 9e5);
 
 function weatherFor(h) {
-  if (forcedWeather !== 'auto') return forcedWeather;
-  if (live && forcedHour === null) return live.kind;
+  if (live) return live.kind;
   const d = new Date();
   const seed = d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate() + Math.floor(h / 3) * 7919;
   const r = Math.abs(Math.sin(seed * 12.9898) * 43758.5453) % 1;
@@ -1041,7 +1004,7 @@ function frame(now) {
   const h = hourNow(), times = sunTimes(), el = elevation(h, times);
   const kind = weatherFor(h), target = TARGET[kind];
   const k = Math.min(1, dt * 1.5);
-  const real = live && forcedWeather === 'auto' && forcedHour === null;
+  const real = !!live;
   const cloudGoal = real && (kind === 'clair' || kind === 'nuages') ? Math.max(.1, live.cloud) : target[0];
   wx.snow = lerp(wx.snow, kind === 'neige' ? 1 : 0, k);
   wx.cloud = lerp(wx.cloud, cloudGoal, k); wx.rain = lerp(wx.rain, target[1], k); wx.fog = lerp(wx.fog, target[2], k);
@@ -1161,9 +1124,8 @@ function frame(now) {
   sound.update(t, wx, el > 0);
 
   const moment = el < -6 ? 'Nuit' : el < 4 ? (h < times.noon ? 'Aube' : 'Crépuscule') : h < times.noon - 1 ? 'Matin' : h < times.noon + 2 ? 'Midi' : h < times.set - 1.5 ? 'Après-midi' : 'Soir';
-  const txt = `${fmt(h)} · ${moment} · ${NAMES[kind]}` + (real ? ` · ${live.temp} °C` : forcedWeather === 'auto' ? ' (simulé)' : '');
+  const txt = `${fmt(h)} · ${moment} · ${NAMES[kind]}` + (real ? ` · ${live.temp} °C` : ' (simulé)');
   if (txt !== chipText) document.getElementById('meteo').textContent = chipText = txt;
-  if (forcedHour === null) { hourInput.value = h; hourOut.value = fmt(h); }
 
   requestAnimationFrame(frame);
 }
@@ -1175,7 +1137,7 @@ function fmt(h) {
 
 /* ---------- interface ---------- */
 const $ = id => document.getElementById(id);
-const hourInput = $('hour'), hourOut = $('hourOut'), dlg = $('dlg'), msg = $('msg'), bench = $('bench'), journal = $('journal');
+const dlg = $('dlg'), msg = $('msg'), bench = $('bench'), journal = $('journal');
 
 let toastTimer;
 function toast(text) {
@@ -1258,7 +1220,7 @@ const mute = $('mute');
 const showMute = () => { mute.setAttribute('aria-pressed', sound.muted); mute.setAttribute('aria-label', sound.muted ? 'Remettre le son' : 'Couper le son'); };
 mute.onclick = () => { sound.toggle(); showMute(); sound.play('tap'); };
 showMute();
-document.querySelectorAll('nav button, #avatar, #locate, #testBtn').forEach(b => b.addEventListener('click', () => sound.play('tap')));
+document.querySelectorAll('nav button, #avatar, #locate').forEach(b => b.addEventListener('click', () => sound.play('tap')));
 const letter = $('letter');
 let fromBeach = false;
 
@@ -1498,11 +1460,6 @@ function tick() {
   if (changed || ((!bench.hidden || !journal.hidden) && (shop.craft || shop.voyages.length))) renderShop();
 }
 setInterval(tick, 500);
-$('hurry').onclick = () => {
-  if (shop.craft) shop.craft.until = 0;
-  shop.voyages.forEach(v => v.back = 0);
-  tick();
-};
 pick(); renderShop(); label();
 
 function show(view) {
@@ -1520,18 +1477,6 @@ $('tabJournal').onclick = () => show('journal');
 $('edit').addEventListener('click', () => $('kinds').hidden = false);
 $('avatar').onclick = () => toast('Profil : bientôt disponible.');
 renderJournal();
-$('wash').onclick = washUp;
-// position déjà autorisée lors d'une visite précédente : pas besoin de recliquer
-navigator.permissions?.query({ name: 'geolocation' }).then(r => { if (r.state === 'granted') locate(); }).catch(() => {});
-
-$('testBtn').onclick = e => {
-  const panel = $('panel'); panel.hidden = !panel.hidden;
-  e.currentTarget.setAttribute('aria-expanded', !panel.hidden);
-};
-hourInput.oninput = () => { forcedHour = +hourInput.value; hourOut.value = fmt(forcedHour); };
-$('weather').onchange = e => forcedWeather = e.target.value;
-$('now').onclick = () => { forcedHour = null; forcedWeather = $('weather').value = 'auto'; };
-
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
