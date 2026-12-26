@@ -369,6 +369,7 @@
     <div><b id="got">0</b><span>bouteilles reçues</span></div>
   </div>
   <p class="small">Tout reste sur ce téléphone.</p>
+  <p class="small" id="sizes"></p>
 </section>
 
 <div class="meteo glass"><span id="meteo"></span><button id="locate">Météo chez moi</button></div>
@@ -418,11 +419,20 @@ const cv = document.getElementById('scene');
 const g = cv.getContext('2d');
 let W = 0, H = 0, S = 1;
 
+// La hauteur réelle de l'écran. Un iPhone annonce parfois une hauteur trop petite au lancement,
+// sans prévenir quand elle change : on prend la plus grande des mesures et on revérifie souvent.
+const probe = document.body.appendChild(Object.assign(document.createElement('div'), { ariaHidden: 'true' }));
+probe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none';
+function screenHeight() {
+  const installed = navigator.standalone || (/iPhone|iPod/.test(navigator.userAgent) && matchMedia('(display-mode: standalone)').matches);
+  if (!installed) return innerHeight;
+  return Math.max(innerHeight, probe.offsetHeight, innerHeight > innerWidth ? screen.height : 0);
+}
+let seen = '';
+const measure = () => `${innerWidth} ${innerHeight} ${screenHeight()}`;
 function resize() {
   const d = Math.min(devicePixelRatio || 1, 2);
-  W = innerWidth; H = innerHeight;
-  // Sur l'écran d'accueil d'un iPhone, la hauteur annoncée oublie la barre d'état : on prend l'écran entier.
-  if (navigator.standalone && innerHeight > innerWidth) H = Math.max(innerHeight, screen.height);
+  seen = measure(); W = innerWidth; H = screenHeight();
   const root = document.documentElement;
   root.style.height = document.body.style.height = cv.style.height = `${H}px`;
   root.style.setProperty('--h', `${H}px`);
@@ -432,6 +442,10 @@ function resize() {
   S = Math.max(.55, Math.min(W / 900, H / 800, 1.6));
 }
 addEventListener('resize', resize);
+['pageshow', 'orientationchange', 'load'].forEach(n => addEventListener(n, resize));
+document.addEventListener('visibilitychange', resize);
+if (window.visualViewport) visualViewport.addEventListener('resize', resize);
+setInterval(() => { if (measure() !== seen) resize(); }, 400);
 resize();
 
 /* ---------- heure, soleil ---------- */
@@ -2004,7 +2018,7 @@ function show(view) {
   if (view === 'bench') { renderShop(); bench.scrollTop = 0; }
   if (view === 'journal') { page = 0; renderJournal(); renderShop(); }
   if (view === 'sea') renderSea();
-  if (view === 'me') { me.scrollTop = 0; $('sent').textContent = shop.sent; $('got').textContent = shop.got; }
+  if (view === 'me') { me.scrollTop = 0; $('sent').textContent = shop.sent; $('got').textContent = shop.got; $('sizes').textContent = `Affichage ${W}×${H} · vue ${innerHeight} · écran ${screen.height}`; }
 }
 $('tabHome').onclick = () => show('home');
 $('tabBench').onclick = () => show('bench');
