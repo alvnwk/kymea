@@ -161,7 +161,12 @@
   #looks svg { width: 30px; height: 30px; }
   #looks button[aria-pressed="true"] { border-color: #ff5a4a; background: #ffe3d6; }
   #colors { margin-top: 14px; }
-  #colors button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fbf0da; }
+  #sleeves { display: flex; justify-content: center; gap: 8px; }
+  #voices { display: flex; gap: 8px; }
+  #voices button { flex: 1; padding: 10px; border-radius: 14px; border: 2px solid #e3cdb6; color: #3a2634; font-weight: 700; font-size: 14px; }
+  #voices button[aria-pressed="true"] { border-color: #ff5a4a; background: #ffe3d6; }
+  #sleeves button[aria-pressed="true"] { box-shadow: 0 0 0 2px #3a2634; }
+  #sleeves button, #colors button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid #fbf0da; }
   #colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px #3a2634; }
   .counts { display: flex; gap: 10px; margin-top: 14px; }
   .counts div { flex: 1; padding: 14px 8px; border-radius: 16px; background: rgba(255,240,218,.14); color: #cfe3e8; font-size: 13px; }
@@ -349,6 +354,10 @@
     <h2 id="looksTitle">Avatar</h2>
     <div id="looks" role="group" aria-labelledby="looksTitle"></div>
     <div id="colors" role="group" aria-label="Couleur de l'avatar"></div>
+    <h2 id="voiceTitle">Voix au lancer</h2>
+    <div id="voices" role="group" aria-labelledby="voiceTitle"></div>
+    <h2 id="sleeveTitle">Couleur de la manche</h2>
+    <div id="sleeves" role="group" aria-labelledby="sleeveTitle"></div>
   </div>
   <div class="counts">
     <div><b id="sent">0</b><span>bouteilles envoyées</span></div>
@@ -719,7 +728,39 @@ const sound = (() => {
     chain(src, f, a, master); src.start(at, Math.random() * 3); src.stop(at + dur + .02);
   }
 
+  // petit cri d'effort : une voix fabriquée (vibration des cordes + résonances de la bouche) et un souffle
+  function effort(t) {
+    const high = profile.voice === 'femme', f0 = high ? 235 : 112, k = high ? 1.18 : 1, dur = .34;
+    const o = node('createOscillator', { type: 'sawtooth' }), out = node('createGain', { gain: 0 });
+    o.frequency.setValueAtTime(f0 * .92, t); o.frequency.linearRampToValueAtTime(f0 * 1.28, t + .09);
+    o.frequency.exponentialRampToValueAtTime(f0 * .78, t + dur);
+    [[520, 780, 1], [1000, 1180, .7], [2500, 2600, .22]].forEach(([from, to, level], i) => { // « hm-HA »
+      const f = ctx.createBiquadFilter(), a = node('createGain', { gain: level });
+      f.type = 'bandpass'; f.Q.value = 6 + i * 2;
+      f.frequency.setValueAtTime(from * k, t); f.frequency.linearRampToValueAtTime(to * k, t + .1);
+      chain(o, f, a, out);
+    });
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(.3, t + .03); out.gain.linearRampToValueAtTime(.9, t + .11);
+    out.gain.exponentialRampToValueAtTime(.001, t + dur);
+    out.connect(master); o.start(t); o.stop(t + dur + .02);
+    hiss(t + .04, 1500 * k, 900 * k, .34, .16, 'bandpass', 1.2, .08);
+  }
+  // le verre qui casse : le choc, puis les éclats qui tintent et retombent
+  function smash(t) {
+    tone(t, 210, 55, .12, .4);
+    hiss(t, 6500, 2600, .09, 1.1, 'highpass', .7, .002);
+    hiss(t, 2200, 1400, .16, .8, 'bandpass', .8, .002);
+    hiss(t + .02, 7500, 4200, .45, .28, 'highpass', .7, .004);
+    for (let i = 0; i < 34; i++) {
+      const late = i > 21, d = late ? .18 + Math.random() * .6 : Math.pow(Math.random(), 2) * .2;
+      const f = 2000 + Math.random() * (late ? 4000 : 6500);
+      tone(t + d, f, f * (.97 + Math.random() * .02), .03 + Math.random() * (late ? .09 : .2), (late ? .035 : .085) * (.5 + Math.random()));
+      if (late && i % 2) hiss(t + d, 5000, 3500, .025, .2, 'highpass', 1, .002);
+    }
+  }
+
   const effects = {
+    effort, smash,
     tap:    t => tone(t, 520, 340, .08, .12, 'triangle'),
     paper:  t => [0, .07, .12, .21, .28].forEach(d => hiss(t + d, 3500 + Math.random() * 2500, 2000, .08, .2, 'highpass')),
     clink:  t => [[1900, .14], [3150, .07], [4700, .03]].forEach(([f, v]) => tone(t, f, f * .99, .35, v)),
@@ -829,18 +870,19 @@ function held(pose, p, withBottle) {
   limb(wrist, elbow, [[.02,-6,15],[.3,-9,18],[.66,-12,25],[1,-10,24]], s, rgb(dark, .45));
   limb(wrist, elbow, [[.06,11,-7],[.4,18,-11],[.68,24,-16],[.92,20,-14]], s, rgb(light, .4));
 
-  // manche retroussée
+  // manche retroussée, de la couleur choisie au profil
+  const chosen = SLEEVES[profile.sleeve]?.[1], cloth = chosen ? mix(chosen, p.rock, .18) : p.leaf;
   const k = .66, cuff = [lerp(wrist[0], elbow[0], k), lerp(wrist[1], elbow[1], k)];
-  limb(cuff, elbow, [[0,34,30],[.5,37,34],[1.12,40,40]], s, rgb(p.leaf));
-  limb(elbow, shoulder, [[-.08,40,40],[.4,48,46],[1,62,60]], s, rgb(p.leaf));
-  ellipse(...elbow, 39 * s, 39 * s, rgb(p.leaf));
+  limb(cuff, elbow, [[0,34,30],[.5,37,34],[1.12,40,40]], s, rgb(cloth));
+  limb(elbow, shoulder, [[-.08,40,40],[.4,48,46],[1,62,60]], s, rgb(cloth));
+  ellipse(...elbow, 39 * s, 39 * s, rgb(cloth));
   const [cx, cy] = unit(...wrist, ...elbow);
   [0, 15].forEach((o, i) => bone([cuff[0] + cx*o*s - cy*29*s, cuff[1] + cy*o*s + cx*29*s], 8*s,
                                  [cuff[0] + cx*o*s + cy*26*s, cuff[1] + cy*o*s - cx*26*s], 8*s,
-                                 rgb(mix(p.leaf, p.foam, i ? .18 : .34))));
+                                 rgb(mix(cloth, p.foam, i ? .18 : .34))));
   [[-.02,.5],[.1,-.45]].forEach(([o, side]) => stroke([
     [elbow[0] + (shoulder[0]-elbow[0])*o - cy*34*s*side, elbow[1] + (shoulder[1]-elbow[1])*o + cx*34*s*side],
-    [elbow[0] + (shoulder[0]-elbow[0])*(o+.16), elbow[1] + (shoulder[1]-elbow[1])*(o+.16)]], 3.5 * s, rgb(mix(p.leaf, p.rock, .55))));
+    [elbow[0] + (shoulder[0]-elbow[0])*(o+.16), elbow[1] + (shoulder[1]-elbow[1])*(o+.16)]], 3.5 * s, rgb(mix(cloth, p.rock, .55))));
 
   // paume (derrière la bouteille)
   bone(wrist, 16 * s, at([-30, 28]), 23 * s, rgb(skin));
@@ -876,6 +918,8 @@ function held(pose, p, withBottle) {
 let state = 'rest', since = 0, fly = null;
 let hand = null; // le bras que l'utilisateur dirige
 const ROLLED = { x: -17, h: 14 };
+// couleurs de manche ; la première suit la végétation du paysage
+const SLEEVES = [['Feuille', null], ['Marine', [52,82,140]], ['Corail', [222,86,70]], ['Moutarde', [214,160,52]], ['Prune', [124,70,120]], ['Écru', [226,212,186]]];
 const home = () => ({ x: W / 2, y: H * .715, s: Math.max(.75, S * 1.05), a: -.16 });
 const away = b => ({ x: b.x + Math.min(W * .4, 340), y: H + 150 * b.s, s: b.s, a: .45, grip: .2 });
 // passage d'une pose à l'autre ; « arc » courbe la trajectoire de la main
@@ -901,8 +945,8 @@ function followThrough(e, b) {
 
 function setState(next) {
   if (next === 'pack') { sound.play('paper'); sound.play('clink', 1.3); sound.play('cork', 2.65); }
-  if (next === 'throw') { sound.play('grab', .98); sound.play('whoosh', 2.2); }
-  if (next === 'fly' && state === 'aim') sound.play('whoosh'); // lancer au doigt
+  if (next === 'throw') { sound.play('grab', .98); sound.play('effort', 2.05); sound.play('whoosh', 2.2); }
+  if (next === 'fly' && state === 'aim') { sound.play('effort'); sound.play('whoosh', .08); } // lancer au doigt
   if (next === 'drift') sound.play('splash');
   state = next; since = performance.now();
   btn.disabled = !(next === 'rest' || next === 'ready');
@@ -1610,7 +1654,8 @@ letter.addEventListener('close', () => {
     shop.glass += glass; shop.cork += cork;
     if (choice === 'recycle') shop.paper += 1;
     takeAway(o, choice === 'keepword'); keepShop(); renderShop();
-    sound.play('clink'); sound.play('grab', .15);
+    sound.play('smash');
+    if (choice === 'recycle') sound.play('paper', .5);
     const loot = [`+${glass} verre`, cork && '+1 liège', choice === 'recycle' && '+1 papier'].filter(Boolean).join(', ');
     toast(choice === 'recycle' ? loot : `Mot écrit dans votre journal. ${loot}`);
   } else if (choice === 'reply') {
@@ -1806,7 +1851,7 @@ const LOOKS = {
   ancre: { name: 'Ancre', art: glyph('<circle cx="12" cy="5" r="2"/><path d="M12 7v14M8 10h8M4 14c0 4 4 7 8 7s8-3 8-7M4 14l-1 2M20 14l1 2"/>') }
 };
 const COLORS = [['Corail', '#ff5a4a'], ['Lagon', '#1f9e96'], ['Nuit', '#3f4f8f'], ['Sable', '#c98b3c'], ['Algue', '#5d8a3f']];
-let profile = { name: '', look: 'initiale', color: 0 };
+let profile = { name: '', look: 'initiale', color: 0, voice: 'femme', sleeve: 0 };
 try { profile = { ...profile, ...JSON.parse(localStorage.getItem('kymea-profil')) }; } catch {}
 const keepProfile = () => { try { localStorage.setItem('kymea-profil', JSON.stringify(profile)); } catch {} };
 
@@ -1821,6 +1866,8 @@ function renderProfile() {
     if (b.value === 'initiale') b.textContent = initial;
   });
   $('colors').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === profile.color));
+  $('voices').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === profile.voice));
+  $('sleeves').querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', i === profile.sleeve));
 }
 const choice = (label, apply) => {
   const b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-label', label);
@@ -1832,6 +1879,13 @@ $('looks').append(...Object.entries(LOOKS).map(([key, l]) => {
 }));
 $('colors').append(...COLORS.map(([name, hex], i) => {
   const b = choice(name, () => profile.color = i); b.style.background = hex; return b;
+}));
+$('voices').append(...[['femme', 'Féminine'], ['homme', 'Masculine']].map(([key, name]) => {
+  const b = choice(name, () => { profile.voice = key; sound.play('effort', .1); }); // on l'entend en la choisissant
+  b.value = key; b.textContent = name; return b;
+}));
+$('sleeves').append(...SLEEVES.map(([name, c], i) => {
+  const b = choice(name, () => profile.sleeve = i); b.style.background = c ? `rgb(${c})` : '#4f7f62'; return b;
 }));
 first.value = nameInput.value = profile.name;
 first.oninput = () => { profile.name = nameInput.value = first.value; keepProfile(); renderProfile(); };
