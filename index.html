@@ -34,6 +34,9 @@
   nav button:hover { background: rgba(255,255,255,.14); }
   nav button[aria-current="page"] { background: rgba(255,255,255,.18); }
   .login { background: #fff; color: #1b2236; font-weight: 600; margin-left: 6px; }
+  .mute { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; }
+  .mute .off, .mute[aria-pressed="true"] .on { display: none; }
+  .mute[aria-pressed="true"] .off { display: inline; }
   .burger { display: none; width: 40px; height: 40px; border-radius: 50%; font-size: 20px; }
 
   .meteo { position: fixed; z-index: 1; top: calc(max(14px, env(safe-area-inset-top)) + 70px); left: 50%;
@@ -137,6 +140,9 @@
     <button data-soon>À propos</button>
   </nav>
   <button class="login" data-soon>Se connecter</button>
+  <button class="mute" id="mute" aria-label="Couper le son" aria-pressed="false">
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5m0-5l-5 5"/></svg>
+  </button>
   <button class="burger" id="burger" aria-label="Ouvrir le menu" aria-expanded="false">☰</button>
 </header>
 
@@ -470,6 +476,101 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ease = k => k < .5 ? 2*k*k : 1 - Math.pow(-2*k + 2, 2) / 2;
 const btn = document.getElementById('send');
 
+/* ---------- le son : tout est fabriqué sur place, aucun fichier ---------- */
+const sound = (() => {
+  let ctx, master, noise, sea, deep, rain, nextGull = 0;
+  let muted = false;
+  try { muted = localStorage.getItem('kymea-muet') === '1'; } catch {}
+
+  const node = (type, props) => { const n = ctx[type](); Object.entries(props).forEach(([k, v]) => n[k].value !== undefined ? n[k].value = v : n[k] = v); return n; };
+  const chain = (...nodes) => nodes.reduce((a, b) => (a.connect(b), b));
+
+  function loop(filter, freq) { // un bruit continu filtré, dont on règle le volume
+    const src = ctx.createBufferSource(); src.buffer = noise; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = filter; f.frequency.value = freq;
+    const gain = node('createGain', { gain: 0 });
+    chain(src, f, gain, master); src.start(0, Math.random() * 3);
+    return { f, gain };
+  }
+
+  function unlock() {
+    const Audio = window.AudioContext || window.webkitAudioContext;
+    if (!Audio) return;
+    if (!ctx) {
+      ctx = new Audio();
+      master = node('createGain', { gain: muted ? 0 : .6 });
+      master.connect(ctx.destination);
+      // bruit « brun-rosé », plus doux qu'un souffle blanc
+      noise = ctx.createBuffer(1, ctx.sampleRate * 4, ctx.sampleRate);
+      const d = noise.getChannelData(0); let last = 0;
+      for (let i = 0; i < d.length; i++) { last = last * .94 + (Math.random() * 2 - 1) * .24; d[i] = last + (Math.random() * 2 - 1) * .12; }
+      sea = loop('lowpass', 600); deep = loop('lowpass', 180); rain = loop('highpass', 2200);
+      nextGull = ctx.currentTime + 6;
+    }
+    if (ctx.state !== 'running' && !document.hidden) ctx.resume();
+  }
+
+  // une note qui glisse, ou un souffle filtré qui glisse
+  function tone(at, from, to, dur, vol, type = 'sine') {
+    const o = node('createOscillator', { type }), a = node('createGain', { gain: 0 });
+    o.frequency.setValueAtTime(from, at); o.frequency.exponentialRampToValueAtTime(to, at + dur);
+    a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(vol, at + Math.min(.02, dur / 4));
+    a.gain.exponentialRampToValueAtTime(.001, at + dur);
+    chain(o, a, master); o.start(at); o.stop(at + dur + .02);
+  }
+  function hiss(at, from, to, dur, vol, type = 'bandpass', q = 1, attack = .02) {
+    const src = ctx.createBufferSource(); src.buffer = noise;
+    const f = ctx.createBiquadFilter(), a = node('createGain', { gain: 0 }); f.type = type; f.Q.value = q;
+    f.frequency.setValueAtTime(from, at); f.frequency.exponentialRampToValueAtTime(to, at + dur);
+    a.gain.setValueAtTime(0, at); a.gain.linearRampToValueAtTime(vol, at + Math.min(attack, dur * .8));
+    a.gain.exponentialRampToValueAtTime(.001, at + dur);
+    chain(src, f, a, master); src.start(at, Math.random() * 3); src.stop(at + dur + .02);
+  }
+
+  const effects = {
+    tap:    t => tone(t, 520, 340, .08, .12, 'triangle'),
+    paper:  t => [0, .07, .12, .21, .28].forEach(d => hiss(t + d, 3500 + Math.random() * 2500, 2000, .08, .2, 'highpass')),
+    clink:  t => [[1900, .14], [3150, .07], [4700, .03]].forEach(([f, v]) => tone(t, f, f * .99, .35, v)),
+    cork:   t => { tone(t, 820, 160, .09, .35); hiss(t, 1200, 500, .06, .3); },
+    grab:   t => { hiss(t, 500, 250, .1, .35, 'lowpass'); effects.clink(t + .03); },
+    whoosh: t => hiss(t, 280, 2600, .5, .75, 'bandpass', 1.4, .26),
+    splash: t => { hiss(t, 2400, 320, .65, .85, 'lowpass'); tone(t, 260, 70, .22, .25);
+                   [.16, .27, .41, .5].forEach(d => tone(t + d, 500 + Math.random() * 500, 1300, .07, .07)); },
+    wash:   t => { hiss(t, 300, 1500, 1.1, .3, 'lowpass', 1, .6); effects.clink(t + .9); },
+    gull:   t => [0, .34, .62].forEach((d, i) => { tone(t + d, 1500 - i * 80, 2300 - i * 120, .09, .03, 'sawtooth'); tone(t + d + .08, 2300 - i * 120, 1250, .2, .035, 'sawtooth'); })
+  };
+
+  return {
+    unlock,
+    get muted() { return muted; },
+    play(name, delay = 0) { if (ctx && !muted && ctx.state === 'running') effects[name](ctx.currentTime + delay); },
+    toggle() {
+      muted = !muted;
+      try { localStorage.setItem('kymea-muet', muted ? '1' : '0'); } catch {}
+      unlock();
+      if (ctx) master.gain.setTargetAtTime(muted ? 0 : .6, ctx.currentTime, .1);
+    },
+    // à chaque image : le ressac suit la vague dessinée, la pluie suit le ciel
+    update(t, weather, daylight) {
+      if (!ctx || ctx.state !== 'running') return;
+      const now = ctx.currentTime, surge = (Math.sin(t * .72 + .5) + 1) / 2;
+      sea.gain.gain.setTargetAtTime(.06 + .36 * surge * surge, now, .25);
+      sea.f.frequency.setTargetAtTime(380 + 1900 * surge * surge, now, .25);
+      deep.gain.gain.setTargetAtTime(.24 + .07 * Math.sin(t * .31), now, .4);
+      rain.gain.gain.setTargetAtTime(.3 * weather.rain, now, .5);
+      if (now > nextGull) {
+        if (daylight && !muted && weather.rain < .1 && weather.snow < .1) effects.gull(now);
+        nextGull = now + 14 + Math.random() * 24;
+      }
+    },
+    pause(hidden) { if (ctx) hidden ? ctx.suspend() : ctx.resume(); },
+    get state() { return ctx ? ctx.state : 'aucun'; }
+  };
+})();
+// les téléphones n'autorisent le son qu'après un premier geste
+['pointerdown', 'touchend', 'click', 'keydown'].forEach(n => addEventListener(n, () => sound.unlock(), { capture: true, passive: true }));
+document.addEventListener('visibilitychange', () => sound.pause(document.hidden));
+
 /* ---------- le bras ---------- */
 const unit = (ax, ay, bx, by) => { const l = Math.hypot(bx - ax, by - ay) || 1; return [(bx - ax) / l, (by - ay) / l, l]; };
 
@@ -597,6 +698,10 @@ function followThrough(e, b) {
 }
 
 function setState(next) {
+  if (next === 'pack') { sound.play('paper'); sound.play('clink', 1.3); sound.play('cork', 2.65); }
+  if (next === 'throw') { sound.play('grab', .98); sound.play('whoosh', 2.2); }
+  if (next === 'fly' && state === 'ready') sound.play('whoosh'); // lancer au doigt
+  if (next === 'drift') sound.play('splash');
   state = next; since = performance.now();
   btn.disabled = !(next === 'rest' || next === 'ready');
   btn.textContent = next === 'ready' ? 'Lancer la bouteille' : 'Envoyer une bouteille à la mer';
@@ -644,6 +749,7 @@ function washUp() {
   found.side = Math.random() < .5 ? 0 : 1;
   found.letter = (found.letter + 1) % LETTERS.length;
   setFound('arrive');
+  sound.play('wash', 4.6);
 }
 
 function drawFound(now, p) {
@@ -893,6 +999,8 @@ function frame(now) {
     ellipse(xx, yy, v * 2.2, v * 2.2, rgb([255,255,255], .85 * wx.snow));
   });
 
+  sound.update(t, wx, el > 0);
+
   const moment = el < -6 ? 'Nuit' : el < 4 ? (h < times.noon ? 'Aube' : 'Crépuscule') : h < times.noon - 1 ? 'Matin' : h < times.noon + 2 ? 'Midi' : h < times.set - 1.5 ? 'Après-midi' : 'Soir';
   const txt = `${fmt(h)} · ${moment} · ${NAMES[kind]}` + (real ? ` · ${live.temp} °C` : forcedWeather === 'auto' ? ' (simulé)' : '');
   if (txt !== chipText) document.getElementById('meteo').textContent = chipText = txt;
@@ -919,7 +1027,7 @@ function toast(text) {
 const nameInput = $('name'), roll = $('roll');
 function openPaper() {
   $('date').textContent = new Date().toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
-  dlg.returnValue = ''; dlg.showModal(); msg.focus();
+  sound.play('paper'); dlg.returnValue = ''; dlg.showModal(); msg.focus();
 }
 msg.oninput = () => { $('count').textContent = `${msg.value.length} / 600`; roll.disabled = !msg.value.trim(); };
 nameInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!roll.disabled) roll.click(); } };
@@ -966,13 +1074,18 @@ $('burger').onclick = e => e.currentTarget.setAttribute('aria-expanded', nav.cla
 document.querySelectorAll('[data-soon]').forEach(b => b.onclick = () => { nav.classList.remove('open'); toast('Bientôt disponible.'); });
 
 $('locate').onclick = locate;
+const mute = $('mute');
+const showMute = () => { mute.setAttribute('aria-pressed', sound.muted); mute.setAttribute('aria-label', sound.muted ? 'Remettre le son' : 'Couper le son'); };
+mute.onclick = () => { sound.toggle(); showMute(); sound.play('tap'); };
+showMute();
+document.querySelectorAll('nav button, .login, .burger, #locate, #testBtn').forEach(b => b.addEventListener('click', () => sound.play('tap')));
 const letter = $('letter');
 foundButton.onclick = () => {
   const [text, sign] = LETTERS[found.letter];
   $('letterText').textContent = text; $('letterSign').textContent = `— ${sign}`;
-  letter.returnValue = ''; letter.showModal();
+  sound.play('paper'); letter.returnValue = ''; letter.showModal();
 };
-letter.addEventListener('close', () => { if (letter.returnValue === 'back') { setFound('leave'); foundButton.hidden = true; } });
+letter.addEventListener('close', () => { if (letter.returnValue === 'back') { sound.play('whoosh'); sound.play('splash', .5); setFound('leave'); foundButton.hidden = true; } });
 $('wash').onclick = washUp;
 // position déjà autorisée lors d'une visite précédente : pas besoin de recliquer
 navigator.permissions?.query({ name: 'geolocation' }).then(r => { if (r.state === 'granted') locate(); }).catch(() => {});
