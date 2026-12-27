@@ -567,6 +567,9 @@
 <div class="toast glass" id="toast" role="status"></div>
 
 <script>
+// ?demo : l'application se montre toute seule (sur le blog), sans rien lire ni écrire sur le téléphone
+const DEMO = new URLSearchParams(location.search).has('demo');
+if (DEMO) Object.defineProperty(window, 'localStorage', { value: { getItem: () => null, setItem() {}, removeItem() {} } });
 const cv = document.getElementById('scene');
 let view = 'island';
 const g = cv.getContext('2d');
@@ -3147,13 +3150,36 @@ $('birdDlg').addEventListener('close', () => {
 });
 setInterval(() => { if (!$('perch').hidden && !document.hidden) drawPerch(performance.now()); }, 66);
 
+// la visite en boucle : l'île et l'envol de l'oiseau, la mer, la crique, le phare
+function demoTour() {
+  document.body.style.pointerEvents = 'none';
+  setAuth(false);
+  exact = here = { lat: 48.39, lon: -4.49 }; // une côte d'exemple, Brest
+  friends = [{ id: 'demo', pseudo: 'Camille' }];
+  received.unshift({ friend: 'Camille', text: 'Coucou !', at: Date.now(), seen: false, kind: 'verre', bottle: true });
+  shop.drifts = [{ kind: 'verre', at: Date.now() - 2e8, seed: .31, trip: 2e5 }, { kind: 'fiole', at: Date.now() - 6e7, seed: .77, trip: 5e4 }];
+  loadCoast();
+  const stops = [['island', 8500], ['home', 5500], ['cove', 5500], ['sea', 5500]];
+  let n = 0;
+  (function next() {
+    const [name, time] = stops[n++ % stops.length];
+    show(name);
+    if (name === 'island') setTimeout(() => flyBird(false), 1600);
+    setTimeout(next, time);
+  })();
+  parent.postMessage('kymea-demo', '*');
+}
+
 show('island');
-openGate();
 addEventListener('resize', layIsle);
-sound.unlock(); // démarre tout de suite là où le téléphone le permet, sinon au premier toucher
-locate(true); // la météo d'ici, si la position est autorisée
 requestAnimationFrame(frame);
-if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (DEMO) demoTour();
+else {
+  openGate();
+  sound.unlock(); // démarre tout de suite là où le téléphone le permet, sinon au premier toucher
+  locate(true); // la météo d'ici, si la position est autorisée
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>
