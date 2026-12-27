@@ -16,3 +16,13 @@ self.addEventListener('fetch', e => {
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))
   );
 });
+
+// une bouteille arrive : le serveur réveille le téléphone
+self.addEventListener('push', e => {
+  const d = e.data?.json() ?? {};
+  e.waitUntil(self.registration.showNotification(d.title || 'Kyméa', { body: d.body || 'La mer a quelque chose pour toi.', icon: 'icons/icon-192.png' }));
+});
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window' }).then(all => all[0] ? all[0].focus() : self.clients.openWindow('./')));
+});

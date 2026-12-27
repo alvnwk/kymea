@@ -337,6 +337,27 @@
 
 
 
+  .link { display: block; margin: 10px auto 0; padding: 6px; font: 600 13px var(--font); color: inherit; text-decoration: underline; opacity: .8; }
+  .link[hidden] { display: none; }
+  #me .box { margin-top: 14px; padding: 4px 16px 16px; border-radius: 18px; background: #fbf0da; color: #3a2634; }
+  #me .box ul { list-style: none; }
+  #me .box li { display: flex; align-items: center; gap: 8px; padding: 7px 0; font: 600 15px var(--font); }
+  #me .box li span { flex: 1; min-width: 0; }
+  #me .box li button { padding: 6px 12px; border-radius: 999px; border: 1.5px solid #e3cdb6; font: 700 12.5px var(--font); color: #3a2634; }
+  #me .box li svg { width: 34px; height: 34px; }
+  #me .box p { font: 500 13px var(--font); margin: 4px 0; }
+  #me .box .line { display: block; width: 100%; margin-top: 8px; padding: 11px; border-radius: 14px; border: 1.5px solid #e3cdb6; font: 700 14px var(--font); color: #3a2634; }
+  #me .box .line[aria-pressed="true"] { background: #ffe3d6; border-color: #ff5a4a; }
+  #treasure { position: fixed; z-index: 1; left: 14%; top: calc(var(--h, 100%) * .7); width: 56px; height: 56px; border-radius: 50%; filter: drop-shadow(0 4px 4px rgba(0,0,0,.4)); animation: glint 2.4s ease-in-out infinite; }
+  #treasure[hidden] { display: none; }
+  #treasure svg { width: 100%; height: 100%; }
+  @keyframes glint { 50% { translate: 0 -6px; filter: drop-shadow(0 0 10px #ffe9a8); } }
+  #tour p { font: 500 15px/1.5 var(--font); margin: 10px 0; }
+  #tourDots { display: flex; gap: 6px; justify-content: center; margin: 8px 0; }
+  #tourDots i { width: 8px; height: 8px; border-radius: 50%; background: #e3cdb6; }
+  #tourDots i.on { background: #ff5a4a; }
+  #newPass input { width: 100%; margin-top: 10px; padding: 12px; border-radius: 12px; border: 1.5px solid #e3cdb6; font: inherit; font-size: 16px; }
+  #newPassError { font: 600 13px var(--font); color: #b3261a; margin: 6px 0; }
   /* arrivée sur une page */
   .meteo { animation: drop .5s ease-out backwards; }
   .send { animation: rise .6s .1s cubic-bezier(.2,1.4,.4,1) backwards; }
@@ -518,8 +539,11 @@
     <div><b id="sent">0</b><span>bouteilles envoyées</span></div>
     <div><b id="got">0</b><span>bouteilles reçues</span></div>
   </div>
+  <div class="box"><h2>Mes amis</h2><ul id="myFriends"></ul></div>
+  <div class="box"><h2>Ma collection</h2><p id="treasureInfo"></p><ul id="myTreasures"></ul></div>
+  <div class="box"><h2>Réglages</h2><button type="button" id="notify" class="line">Me prévenir des arrivées</button><p id="notifyInfo"></p><button type="button" id="replay" class="line">Revoir la visite</button></div>
   <div id="account"><p class="small" id="who"></p><button id="logout">Se déconnecter</button></div>
-  <p class="small">Ton journal et ton établi restent sur ce téléphone.</p>
+  <p class="small">Ton journal et ton établi sont sauvegardés avec ton compte.</p>
   <p class="small" id="sizes"></p>
 </section>
 
@@ -544,6 +568,7 @@
       <button value="recycle">Tout recycler<small id="recycleInfo"></small></button>
       <button value="later" class="quiet">Plus tard</button>
     </div>
+    <button type="button" id="report" class="link" hidden>Signaler ce message</button>
     <div class="row" id="closeRow"><button value="later" class="go">Refermer</button></div>
   </form>
 </dialog>
@@ -577,12 +602,32 @@
       <input id="pass" name="password" type="password" maxlength="64">
       <label for="pass2" id="pass2Label">Confirme le mot de passe</label>
       <input id="pass2" type="password" maxlength="64" autocomplete="new-password">
+      <button type="button" id="forgot" class="link">Mot de passe oublié ?</button>
       <p id="authError" role="alert"></p>
       <button id="authGo" type="submit"></button>
-      <small>Version de test. Ton e-mail, ton pseudo et les mots envoyés à tes amis sont gardés sur notre serveur ; ton journal reste sur ce téléphone.</small>
+      <small>Version de test. Ton e-mail, ton pseudo et les mots envoyés à tes amis, ton journal et ton établi sont gardés sur notre serveur.</small>
     </form>
   </div>
 </div>
+
+<dialog id="newPass" aria-labelledby="newPassTitle">
+  <form method="dialog">
+    <h2 id="newPassTitle">Nouveau mot de passe</h2>
+    <input id="newPass1" type="password" autocomplete="new-password" maxlength="64" aria-label="Nouveau mot de passe" placeholder="8 caractères au moins">
+    <p id="newPassError" role="alert"></p>
+    <div class="row"><button value="no">Annuler</button><button type="button" id="newPassGo" class="go">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<dialog id="tour" aria-labelledby="tourTitle">
+  <form method="dialog">
+    <h2 id="tourTitle"></h2><p id="tourText"></p>
+    <div id="tourDots" aria-hidden="true"></div>
+    <div class="row"><button value="skip">Passer</button><button type="button" id="tourNext" class="go"></button></div>
+  </form>
+</dialog>
+
+<button id="treasure" hidden></button>
 
 <div class="toast glass" id="toast" role="status"></div>
 
@@ -2054,7 +2099,7 @@ function drawCove(now, t, dt, el, p) {
 // la clé « publishable » est faite pour être publique : ce sont les règles de la base qui protègent les données
 const API = 'https://lzankpmklgoxiqjtpruz.supabase.co', KEY = 'sb_publishable_WOy35fy_PR2UnOmztr704g_FUEw7v2e';
 // ce qui appartient à un compte sur ce téléphone (journal, établi, profil)
-const DATA = ['kymea-recus', 'kymea-atelier', 'kymea-profil', 'kymea-jetees', 'kymea-muet', 'kymea-oiseau'];
+const DATA = ['kymea-recus', 'kymea-atelier', 'kymea-profil', 'kymea-jetees', 'kymea-muet', 'kymea-oiseau', 'kymea-nuage', 'kymea-vu'];
 const readJSON = (key, other) => { try { return JSON.parse(localStorage.getItem(key)) ?? other; } catch { return other; } };
 const writeJSON = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
 let session = readJSON('kymea-session', null);
@@ -2116,6 +2161,8 @@ async function sync() {
     if (landed.length) { save(); keepShop(); sound.play('wash'); toast(`${name(landed[0].sender)} t'a envoyé une bouteille.`); }
     if (view === 'cove') renderFriends();
     renderJournal(); label();
+    if (view === 'me') renderExtras();
+    cloudSave();
   } catch {} // hors ligne : on réessaiera
   finally { syncing = false; }
 }
@@ -2155,6 +2202,7 @@ function authMode(up) {
   creating = up;
   el('tabUp').setAttribute('aria-pressed', up); el('tabIn').setAttribute('aria-pressed', !up);
   ['pseudo', 'pseudoLabel', 'pass2', 'pass2Label'].forEach(id => el(id).hidden = !up);
+  el('forgot').hidden = up;
   el('pass').autocomplete = up ? 'new-password' : 'current-password';
   el('authGo').textContent = up ? 'Créer mon compte' : 'Me connecter';
   authSay('');
@@ -2181,6 +2229,7 @@ function enter() {
   el('who').textContent = `Connecté : ${session.pseudo} · ${session.email}`;
   setAuth(false);
   sync();
+  welcomeTour();
 }
 function openGate() {
   if (session) return enter();
@@ -2214,6 +2263,7 @@ function signedOut() {
   show('island'); authMode(false); setAuth(true);
 }
 function logout() {
+  dropPush();
   if (session) call('/auth/v1/logout?scope=local', { method: 'POST', token: session.access }).catch(() => {});
   signedOut();
 }
@@ -3022,6 +3072,7 @@ function show(next) {
   $('returned').hidden = view !== 'home';
   $('welcome').hidden = $('spots').hidden = view !== 'island';
   $('perch').hidden = view !== 'island' && view !== 'cove';
+  $('treasure').hidden = view !== 'home' || !shop.lying;
   const tower = view === 'sea' || view === 'me';
   $('lamp').hidden = !tower;
   $('lampSea').setAttribute('aria-pressed', view === 'sea'); $('lampMe').setAttribute('aria-pressed', view === 'me');
@@ -3035,7 +3086,7 @@ function show(next) {
   if (place(view)) { renderFriends(); renderJournal(); label(); }
   if (view === 'cove' || view === 'island') sync();
   if (view === 'sea') renderSea();
-  if (view === 'me') { me.scrollTop = 0; $('sent').textContent = shop.sent; $('got').textContent = shop.got; $('sizes').textContent = `Affichage ${W}×${H} · vue ${innerHeight} · écran ${screen.height}`; }
+  if (view === 'me') { renderExtras(); me.scrollTop = 0; $('sent').textContent = shop.sent; $('got').textContent = shop.got; $('sizes').textContent = `Affichage ${W}×${H} · vue ${innerHeight} · écran ${screen.height}`; }
 }
 $('returned').onclick = () => show('inbox');
 $('friendDlg').addEventListener('close', () => {
@@ -3280,6 +3331,191 @@ function demoTour() {
   })();
   parent.postMessage('kymea-demo', '*');
 }
+
+/* ---------- mot de passe oublié ---------- */
+$('forgot').onclick = async () => {
+  const email = $('email').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return authSay('Écris ton adresse e-mail, puis touche à nouveau « Mot de passe oublié ».');
+  try {
+    await call('/auth/v1/recover?redirect_to=' + encodeURIComponent('https://kymea.app/'), { method: 'POST', body: { email } });
+    authSay('Si ce compte existe, un lien vient de partir par e-mail.');
+  } catch (e) { authSay(PROBLEMS[e.code] || (e.status ? 'La demande a été refusée. Réessaie plus tard.' : 'Pas de connexion au serveur.')); }
+};
+// au retour du lien reçu par e-mail
+let recovery = null;
+{
+  const back = new URLSearchParams(location.hash.slice(1));
+  if (back.get('type') === 'recovery' || back.get('error_code')) {
+    history.replaceState(null, '', location.pathname + location.search);
+    recovery = back.get('access_token');
+    if (recovery) $('newPass').showModal();
+    else setTimeout(() => toast("Ce lien n'est plus valable. Redemande-en un."), 600);
+  }
+}
+$('newPassGo').onclick = async () => {
+  const password = $('newPass1').value, say = t => $('newPassError').textContent = t;
+  if (password.length < 8) return say('Le mot de passe doit faire au moins 8 caractères.');
+  $('newPassGo').disabled = true;
+  try {
+    await call('/auth/v1/user', { method: 'PUT', body: { password }, token: recovery });
+    $('newPass1').value = ''; recovery = null; $('newPass').close();
+    toast('Mot de passe changé. Connecte-toi avec le nouveau.');
+  } catch (e) { say(PROBLEMS[e.code] || (e.status ? 'Refusé : le lien a peut-être expiré, ou ce mot de passe est celui d\u2019avant.' : 'Pas de connexion au serveur.')); }
+  finally { $('newPassGo').disabled = false; }
+};
+
+/* ---------- retirer un ami, signaler un message ---------- */
+async function removeFriend(who) {
+  if (!confirm(`Retirer ${who.pseudo} de tes amis ? Vous ne pourrez plus vous écrire.`)) return;
+  const me = session.id;
+  try {
+    await rest(`friendships?or=(and(requester.eq.${me},addressee.eq.${who.id}),and(requester.eq.${who.id},addressee.eq.${me}))`, { method: 'DELETE' });
+    friends = friends.filter(f => f.id !== who.id); friend = 0;
+    toast(`${who.pseudo} n'est plus dans tes amis.`); renderExtras(); sync();
+  } catch { toast('Impossible pour le moment.'); }
+}
+$('report').onclick = async () => {
+  const w = opened?.entry;
+  if (!w?.friend) return;
+  if (!confirm("Envoyer ce message à l'équipe de Kyméa pour signalement ?")) return;
+  const who = friends.find(f => f.pseudo === w.friend);
+  letter.close('later');
+  try {
+    await rest('reports', { method: 'POST', body: { reported: who?.id ?? null, body: w.text.slice(0, 600) }, prefer: 'return=minimal' });
+    toast('Signalement envoyé. Merci.');
+    if (who) removeFriend(who);
+  } catch { toast("Le signalement n'a pas pu partir."); }
+};
+new MutationObserver(() => { if (letter.open) $('report').hidden = !(session && opened?.entry?.friend); }).observe(letter, { attributes: true, attributeFilter: ['open'] });
+
+/* ---------- le journal et l'établi suivent le compte ---------- */
+const CLOUD = ['kymea-recus', 'kymea-atelier', 'kymea-profil', 'kymea-jetees', 'kymea-oiseau'];
+const localSave = () => Object.fromEntries(CLOUD.map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null));
+const stamp = text => { let h = 0; for (let i = 0; i < text.length; i++) h = (h * 31 + text.charCodeAt(i)) | 0; return `${text.length}:${h}`; };
+let saving = false;
+async function cloudSave() {
+  if (!session || saving) return;
+  saving = true;
+  try {
+    const me = session.id, mark = readJSON('kymea-nuage', {});
+    const [head] = await rest('saves?select=updated_at');
+    if (!session || session.id !== me) return;
+    if (head && head.updated_at !== mark.at) { // plus récent ailleurs (autre téléphone) : on le reprend
+      if (document.querySelector('dialog[open]') || state !== 'rest') return; // pas au milieu d'un geste
+      const [row] = await rest('saves?select=data,updated_at');
+      CLOUD.forEach(k => typeof row.data[k] === 'string' ? localStorage.setItem(k, row.data[k]) : localStorage.removeItem(k));
+      writeJSON('kymea-nuage', { at: row.updated_at, sum: stamp(JSON.stringify(localSave())) });
+      return location.reload();
+    }
+    const data = localSave(), sum = stamp(JSON.stringify(data));
+    if (head && sum === mark.sum) return;
+    const [row] = await rest('saves?on_conflict=id&select=updated_at', { method: 'POST', body: { data, updated_at: new Date().toISOString() }, prefer: 'resolution=merge-duplicates,return=representation' });
+    writeJSON('kymea-nuage', { at: row.updated_at, sum });
+  } catch {} // hors ligne ou serveur pas encore prêt : tout reste sur le téléphone
+  finally { saving = false; }
+}
+
+/* ---------- la visite du premier jour ---------- */
+const TOUR = [
+  ['Bienvenue sur ton île', "Touche « Mer » pour écrire un mot, puis lance la bouteille du doigt. Elle met des heures, parfois des jours."],
+  ['La crique et le phare', "À la crique, tes mots partent vers tes amis. Du haut du phare, tu suis le chemin de tes bouteilles, sans jamais savoir quand elles arrivent."],
+  ["L'établi et la plage", "Brise une bouteille lue pour récupérer son verre et fabriquer la suivante. Et regarde le sable : la mer y laisse parfois des trésors."]
+];
+let step = 0;
+function tourStep(n) {
+  step = n;
+  $('tourTitle').textContent = TOUR[n][0]; $('tourText').textContent = TOUR[n][1];
+  $('tourNext').textContent = n === TOUR.length - 1 ? "C'est parti" : 'Suivant';
+  $('tourDots').innerHTML = TOUR.map((_, i) => `<i class="${i === n ? 'on' : ''}"></i>`).join('');
+}
+function welcomeTour(again) {
+  if (DEMO || $('tour').open || (!again && localStorage.getItem('kymea-vu'))) return;
+  writeJSON('kymea-vu', 1); tourStep(0); $('tour').showModal();
+}
+$('tourNext').onclick = () => { sound.play('paper'); step < TOUR.length - 1 ? tourStep(step + 1) : $('tour').close(); };
+$('replay').onclick = () => welcomeTour(true);
+
+/* ---------- les trésors de la plage : plus rares quand la mer s'agite ---------- */
+const art = body => `<svg viewBox="0 0 40 40" aria-hidden="true">${body}</svg>`;
+const TREASURES = {
+  coquille: { name: 'Coquille nacrée', art: art('<path d="M20 34L4 17q16-20 32 0z" fill="#ffc2b4" stroke="#b9584a" stroke-width="2"/><path d="M20 34V8M20 34L11 11M20 34L29 11" stroke="#b9584a" stroke-width="1.5"/>') },
+  bois:     { name: 'Bois flotté', gift: 'cork', art: art('<path d="M4 27q10-12 20-11l9-9 3 5-6 7q8 2 7 8-16 8-33 0z" fill="#b98a5e" stroke="#6d4a2c" stroke-width="2"/>') },
+  verre:    { name: 'Verre poli', gift: 'glass', art: art('<path d="M9 26q-3-13 11-18 14 2 13 14-4 13-15 12-7-1-9-8z" fill="#8fd6c8" stroke="#2f7d72" stroke-width="2"/><path d="M14 17q3-5 8-5" stroke="#fff" stroke-width="2.500" fill="none"/>') },
+  etoile:   { name: 'Étoile de mer', art: art('<path d="M20 3l5 12 13 2-10 8 3 13-11-7-11 7 3-13-10-8 13-2z" fill="#ff8a5c" stroke="#b0462a" stroke-width="2" stroke-linejoin="round"/>') },
+  perle:    { name: 'Perle grise', rare: true, art: art('<circle cx="20" cy="20" r="13" fill="#d9dcea" stroke="#6b7090" stroke-width="2"/><circle cx="15" cy="15" r="4" fill="#fff"/>') },
+  ambre:    { name: 'Ambre', rare: true, art: art('<path d="M12 8l17 3 6 15-12 9-17-8z" fill="#f2a93b" stroke="#96600f" stroke-width="2" stroke-linejoin="round"/><circle cx="21" cy="22" r="2.500" fill="#6d4305"/>') },
+  boussole: { name: 'Boussole rouillée', rare: true, art: art('<circle cx="20" cy="20" r="15" fill="#f4e3c3" stroke="#8a5a34" stroke-width="3"/><path d="M20 8l4 12h-8z" fill="#d64a35"/><path d="M20 32l-4-12h8z" fill="#53608c"/>') },
+  carte:    { name: 'Morceau de carte', rare: true, gift: 'paper', art: art('<path d="M7 7l9 3 10-4 8 5-3 9 4 12-11-2-9 5-9-6z" fill="#efd9a8" stroke="#8a6a3c" stroke-width="2" stroke-linejoin="round"/><path d="M13 27q4-10 14-11" stroke="#d64a35" stroke-width="2" stroke-dasharray="3 3" fill="none"/>') }
+};
+const stormy = () => (waves ?? 0) >= 2 || wx.rain > .6;
+function dropTreasure() {
+  if (DEMO) return;
+  if (!shop.lying) {
+    if (Date.now() < (shop.next || 0) && !(stormy() && Date.now() > (shop.next || 0) - 4 * 36e5)) return; // la tempête hâte la marée
+    const rare = Math.random() < (stormy() ? .65 : .12), pool = Object.keys(TREASURES).filter(k => !!TREASURES[k].rare === rare);
+    shop.lying = pool[Math.floor(Math.random() * pool.length)]; keepShop();
+  }
+  const t = TREASURES[shop.lying];
+  if ($('treasure').dataset.kind !== shop.lying) { $('treasure').dataset.kind = shop.lying; $('treasure').innerHTML = t.art; $('treasure').setAttribute('aria-label', 'Ramasser ce que la mer a laissé'); }
+  $('treasure').hidden = view !== 'home';
+}
+$('treasure').onclick = () => {
+  const key = shop.lying, t = TREASURES[key];
+  if (!t) return;
+  shop.finds = { ...shop.finds, [key]: (shop.finds?.[key] || 0) + 1 };
+  if (t.gift) shop[t.gift] += 1;
+  shop.lying = null; shop.next = Date.now() + (stormy() ? 1 : 5) * (.7 + Math.random() * .6) * 36e5;
+  $('treasure').hidden = true; $('treasure').dataset.kind = '';
+  keepShop(); renderShop(); sound.play('clink');
+  toast(`${t.name} !${t.gift ? ` +1 ${{ cork: 'liège', glass: 'verre', paper: 'papier' }[t.gift]}` : ''}`);
+};
+
+/* ---------- les arrivées annoncées sur le téléphone ---------- */
+const PUSH_KEY = 'BNyt63iVWqs5fDDYqqilFkjo4SYYMLq30zunGb0zmpp4gxT98LfDiVKl4p9Krz4O77LN0a0pWQ7JoG8ECZtjQPk'; // clé publique
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const pushSub = async () => canPush() ? (await navigator.serviceWorker.getRegistration())?.pushManager.getSubscription() : null;
+async function showPush() {
+  const on = !!await pushSub();
+  $('notify').setAttribute('aria-pressed', on);
+  $('notify').textContent = on ? 'Arrivées annoncées : oui' : 'Me prévenir des arrivées';
+}
+async function dropPush() {
+  const sub = await pushSub();
+  if (!sub) return;
+  if (session) await rest('rpc/drop_push', { method: 'POST', body: { e: sub.endpoint } }).catch(() => {});
+  await sub.unsubscribe().catch(() => {});
+}
+$('notify').onclick = async () => {
+  const say = t => $('notifyInfo').textContent = t;
+  if (await pushSub()) { await dropPush(); say(''); return showPush(); }
+  if (!canPush()) return say("Sur iPhone : ouvre kymea.app dans Safari, « Partager », puis « Sur l'écran d'accueil », et reviens ici depuis l'icône.");
+  try {
+    if (await Notification.requestPermission() !== 'granted') return say('Les notifications sont refusées dans les réglages du téléphone.');
+    const reg = await navigator.serviceWorker.ready;
+    const key = Uint8Array.from(atob(PUSH_KEY.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key });
+    try { await rest('rpc/save_push', { method: 'POST', body: { s: sub.toJSON() } }); }
+    catch (e) { await sub.unsubscribe(); throw e; }
+    say('Tu seras prévenu quand une bouteille ou un oiseau arrivera.');
+  } catch (e) { say(e.status === 404 ? "Le serveur n'est pas encore réglé pour les notifications." : "Impossible d'activer les notifications pour le moment."); }
+  showPush();
+};
+
+/* ---------- les cartes du gardien ---------- */
+function renderExtras() {
+  $('myFriends').replaceChildren(...(friends.length ? friends.map(f => {
+    const li = make('li', ''), b = make('button', '', 'Retirer');
+    b.type = 'button'; b.onclick = () => removeFriend(f); li.append(make('span', '', f.pseudo), b); return li;
+  }) : [make('li', '', 'Aucun ami pour le moment.')]));
+  const found_ = Object.entries(shop.finds || {}).filter(([k]) => TREASURES[k]);
+  $('treasureInfo').textContent = found_.length ? `${found_.length} sur ${Object.keys(TREASURES).length} trouvés.` : 'La mer dépose des trésors sur la plage, surtout les jours de tempête.';
+  $('myTreasures').replaceChildren(...found_.map(([k, n]) => {
+    const li = make('li', ''); li.innerHTML = TREASURES[k].art; li.append(make('span', '', TREASURES[k].name), make('b', '', `× ${n}`)); return li;
+  }));
+  showPush();
+}
+setInterval(dropTreasure, 5000);
+setTimeout(dropTreasure, 1500);
 
 show('island');
 addEventListener('resize', layIsle);
