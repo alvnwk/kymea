@@ -55,13 +55,13 @@
   #lamp button[aria-pressed="true"] { background: var(--navy); color: #fff; }
   :is(#welcome, #spots, #lamp)[hidden] { display: none; }
 
-  /* la crique */
-  #cove { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+  /* les bouteilles revenues du large */
+  #inbox { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
           padding: calc(max(14px, env(safe-area-inset-top)) + 18px) max(18px, calc(50% - 250px)) calc(env(safe-area-inset-bottom) + 100px);
           background: linear-gradient(#1458e0, #7cc4ff 190px, #3c7cfa 190px, #143bc4); }
-  #cove[hidden] { display: none; }
-  #cove h1 { font: 800 34px var(--font); }
-  #cove > p { font: 600 15px var(--font); margin: 4px 0 20px; }
+  #inbox[hidden] { display: none; }
+  #inbox h1 { font: 800 34px var(--font); }
+  #inbox > p { font: 600 15px var(--font); margin: 4px 0 20px; }
   /* l'établi : un plan de travail en bois où sont posés les mots */
   #bench { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
            padding: calc(max(14px, env(safe-area-inset-top)) + 6px) max(16px, calc(50% - 300px)) calc(env(safe-area-inset-bottom) + 100px);
@@ -203,10 +203,22 @@
   .counts div { flex: 1; padding: 14px 8px; border-radius: 16px; background: rgba(255,240,218,.14); color: #cfe3e8; font-size: 13px; }
   .counts b { display: block; font-size: 38px; color: #fff6ea; font-variant-numeric: tabular-nums; }
   #me .small { font-size: 12px; color: #cfe3e8; margin-top: 12px; }
-  body:not([data-view="home"]) :is(.send, .found, .hint, .edit), body:not([data-view="home"], [data-view="island"]) .meteo { display: none; }
+  body:not([data-view="home"]) .found, body:not([data-view="home"], [data-view="cove"]) :is(.send, .hint, .edit), body:not([data-view="home"], [data-view="cove"], [data-view="island"]) .meteo { display: none; }
+
+  /* la crique : les amis, et leurs bouteilles sur l'eau */
+  #friends { position: fixed; z-index: 1; left: 0; right: 0; top: calc(max(14px, env(safe-area-inset-top)) + 56px); display: flex; justify-content: safe center; gap: 8px; padding: 4px 14px 8px; overflow-x: auto; touch-action: pan-x; }
+  #friends button { display: flex; flex: none; align-items: center; gap: 8px; padding: 5px 14px 5px 5px; border-radius: 999px; background: #fff; color: var(--navy); font: 700 14px var(--font); box-shadow: 0 5px 14px rgba(10,31,120,.25); }
+  #friends i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-style: normal; }
+  #friends button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  #friends .add i { background: #d3e4ff; color: var(--navy); font-size: 19px; }
+  #afloat button { position: fixed; z-index: 1; width: 96px; height: 62px; translate: -50% -50%; }
+  #afloat span { position: absolute; left: 50%; bottom: 100%; translate: -50% 4px; padding: 4px 11px; border-radius: 999px; background: #fff; color: var(--navy); font: 800 12.5px var(--font); white-space: nowrap; box-shadow: 0 4px 10px rgba(10,31,120,.25); }
+  #returned { position: fixed; z-index: 1; left: 50%; translate: -50% 0; top: calc(max(14px, env(safe-area-inset-top)) + 56px); padding: 10px 18px; border-radius: 999px; background: #fff; color: var(--navy); font: 800 14px var(--font); white-space: nowrap; box-shadow: 0 5px 14px rgba(10,31,120,.25); }
+  :is(#friends, #afloat, #returned)[hidden] { display: none; }
+  #friendName { width: 100%; padding: 8px 0; border: 0; border-bottom: 2px solid #e3cdb6; background: transparent; color: #3a2634; font: 700 24px "Bradley Hand", "Segoe Print", cursive; }
 
   .mute { position: fixed; z-index: 2; right: 14px; top: calc(max(14px, env(safe-area-inset-top)) + 6px); display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; }
-  body:not([data-view="home"], [data-view="island"], [data-view="sea"], [data-view="me"]) .mute { display: none; }
+  body:not([data-view="home"], [data-view="cove"], [data-view="island"], [data-view="sea"], [data-view="me"]) .mute { display: none; }
   .mute .off, .mute[aria-pressed="true"] .on { display: none; }
   .mute[aria-pressed="true"] .off { display: inline; }
 
@@ -363,11 +375,24 @@
   </div>
 </section>
 
-<section id="cove" aria-labelledby="coveTitle" hidden>
-  <h1 id="coveTitle">La crique</h1>
-  <p id="coveInfo"></p>
+<section id="inbox" aria-labelledby="inboxTitle" hidden>
+  <h1 id="inboxTitle">Revenues du large</h1>
+  <p id="inboxInfo"></p>
   <ul id="words"></ul>
 </section>
+
+<div id="friends" role="group" aria-label="Choisir un ami" hidden></div>
+<div id="afloat" hidden></div>
+<button id="returned" hidden></button>
+
+<dialog id="friendDlg" aria-labelledby="friendTitle">
+  <form method="dialog">
+    <h2 id="friendTitle">Nouvel ami à la crique</h2>
+    <input id="friendName" maxlength="14" aria-label="Son prénom" placeholder="Son prénom" autocomplete="off">
+    <div class="note"><span>Page de test : aucune invitation n'est envoyée.</span></div>
+    <div class="row"><button value="cancel" formnovalidate>Annuler</button><button value="go" class="go">Ajouter</button></div>
+  </form>
+</dialog>
 
 <section id="sea" aria-labelledby="seaTitle" hidden>
   <h1 id="seaTitle">Du haut du phare</h1>
@@ -393,7 +418,7 @@
     <h2 id="looksTitle">Avatar</h2>
     <div id="looks" role="group" aria-labelledby="looksTitle"></div>
     <div id="colors" role="group" aria-label="Couleur de l'avatar"></div>
-    <h2 id="sceneTitle">Décor de la plage</h2>
+    <h2 id="sceneTitle">Décor de la mer et de l'île</h2>
     <div id="scenes" role="group" aria-labelledby="sceneTitle"></div>
     <h2 id="voiceTitle">Voix au lancer</h2>
     <div id="voices" role="group" aria-labelledby="voiceTitle"></div>
@@ -1346,7 +1371,7 @@ function drawMine(now, p, hy) {
       g.restore();
       ellipse(x, y + 34 * s, (38 + Math.sin(e * 4) * 8) * s, 5 * s, rgb(p.foam, .8 * fade));
     }
-    if (q >= 1) { setState('back'); toast("Elle est partie. Page de test : rien n'a été envoyé."); }
+    if (q >= 1) { setState('back'); toast(dest ? `Elle vogue vers ${dest}. Page de test : rien n'est envoyé.` : "Elle est partie. Page de test : rien n'a été envoyé."); }
   }
 
   else { // une nouvelle bouteille vide réapparaît
@@ -1527,13 +1552,48 @@ const fillP = (path, c) => { g.fillStyle = c; g.fill(path); };
 const box = (x, y, w, h, c, r = 0) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
 const tri = (pts, c) => poly(pts, c);
 
+// le décor choisi pour la mer habille aussi l'île
+const BASE = { sky: ['#1458E0', '#7CC4FF'], sea: ['#3C7CFA', '#143BC4'], hill: '#4A7FEC', ring: '#5FA6FF', foam: '#E4F4FF', sand: '#FFD9A0', dune: '#F4AE7C',
+  green: '#2F9E7A', shade: '#1F7A66', shine: '#6CC89A', cliff: '#7A3B4E', lit: '#FEC690', mid: '#F0906A', leaf: '#155E52', leaf2: '#1F7A66', tree: 'rond' };
+const THEMES = {
+  cote: BASE,
+  tropiques: { ...BASE, sky: ['#0A8FE6', '#A8ECF5'], sea: ['#22C3C9', '#0869B4'], hill: '#2FAE9A', ring: '#63E0D2', foam: '#EEFFF9', sand: '#FFEBC0', dune: '#F6CB8E',
+    green: '#35B56A', shade: '#22925A', shine: '#8BE08A', cliff: '#8A5560', lit: '#FFD9A8', mid: '#F5A87C', leaf: '#178A52', leaf2: '#2FB067', tree: 'palmier' },
+  phare: { ...BASE, sky: ['#2F6391', '#B5D3DF'], sea: ['#3E7D96', '#1C3F62'], hill: '#5F86A0', ring: '#7FB0BF', foam: '#E6F0EE', sand: '#D9CBB2', dune: '#B5A48D',
+    green: '#7E9A55', shade: '#617C43', shine: '#A9BF74', cliff: '#545665', lit: '#B7AEA2', mid: '#8C8684', leaf: '#4C6B3A', leaf2: '#66854A' },
+  banquise: { ...BASE, sky: ['#3B7DD0', '#D6ECFF'], sea: ['#3F8CB8', '#16467A'], hill: '#C9E2F6', ring: '#9ED4EA', foam: '#FFFFFF', sand: '#F4FAFF', dune: '#CFE2F4',
+    green: '#DDEEFB', shade: '#BAD4EC', shine: '#FFFFFF', cliff: '#5E86B4', lit: '#F4FBFF', mid: '#B9D8F2', leaf: '#3E7C8C', leaf2: '#5C9AA8', tree: 'sapin' },
+  fjord: { ...BASE, sky: ['#14305C', '#6D93B8'], sea: ['#24586B', '#0B2338'], hill: '#35506C', ring: '#4E8894', foam: '#C9E0E2', sand: '#B9B1A8', dune: '#958D88',
+    green: '#2E6B52', shade: '#21503F', shine: '#4C8E6C', cliff: '#303E52', lit: '#8FA0B6', mid: '#5C6E88', leaf: '#163F36', leaf2: '#255A4A', tree: 'sapin' }
+};
+let T = BASE;
+
 // un arbre qui se balance avec le vent
 function islandTree(x, y, s, t, wind) {
   const sway = Math.sin(t * 1.4 + x) * (.6 + wind * 3.4);
   ellipse(x + 6 * s, y + 40 * s, 17 * s, 4.5 * s, 'rgba(10,50,45,.3)');
+  if (T.tree === 'palmier') {
+    const tx = x + 6 * s + sway, ty = y - 8 * s;
+    g.strokeStyle = '#9C6B4A'; g.lineWidth = 5.5 * s; g.lineCap = 'round';
+    g.beginPath(); g.moveTo(x, y + 40 * s); g.quadraticCurveTo(x - 4 * s, y + 14 * s, tx, ty); g.stroke();
+    [[-30,8],[-23,-13],[-3,-21],[19,-15],[30,3],[12,15]].forEach(([dx, dy], i) => {
+      g.beginPath(); g.moveTo(tx, ty); g.quadraticCurveTo(tx + dx * .5 * s, ty + (dy - 16) * s, tx + dx * s, ty + dy * s);
+      g.quadraticCurveTo(tx + dx * .5 * s, ty + (dy - 4) * s, tx, ty); g.fillStyle = i % 2 ? T.leaf2 : T.leaf; g.fill();
+    });
+    ellipse(tx - 3 * s, ty + 4 * s, 3.5 * s, 3.5 * s, '#7A3B4E'); ellipse(tx + 4 * s, ty + 5 * s, 3.5 * s, 3.5 * s, '#7A3B4E');
+    return;
+  }
   box(x - 2.5 * s, y + 8 * s, 5 * s, 32 * s, '#7A3B4E', 2.5 * s);
-  ellipse(x - 7 * s + sway, y - 2 * s, 14 * s, 19 * s, '#155E52'); ellipse(x + 7 * s + sway, y - 4 * s, 14 * s, 19 * s, '#155E52');
-  ellipse(x + sway, y + 7 * s, 16 * s, 14 * s, '#155E52'); ellipse(x - 6 * s + sway, y - 8 * s, 6 * s, 9 * s, '#1F7A66', .5);
+  if (T.tree === 'sapin') {
+    [0, 1, 2].forEach(k => {
+      const w = (19 - k * 4) * s, base = y + (22 - k * 13) * s, tip = base - 24 * s, d = sway * (k + 1) / 3;
+      tri([[x - w, base], [x + d, tip], [x + w, base]], k % 2 ? T.leaf2 : T.leaf);
+      if (T === THEMES.banquise) tri([[x - w * .45, tip + 11 * s], [x + d, tip], [x + w * .45, tip + 11 * s]], '#FFFFFF');
+    });
+    return;
+  }
+  ellipse(x - 7 * s + sway, y - 2 * s, 14 * s, 19 * s, T.leaf); ellipse(x + 7 * s + sway, y - 4 * s, 14 * s, 19 * s, T.leaf);
+  ellipse(x + sway, y + 7 * s, 16 * s, 14 * s, T.leaf); ellipse(x - 6 * s + sway, y - 8 * s, 6 * s, 9 * s, T.leaf2, .5);
 }
 function seaBottle(x, y, s, a) { // une bouteille qui flotte
   g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s);
@@ -1552,9 +1612,10 @@ function drawIsland(now, t, el, kind) {
   const night = clamp((-el + 1) / 9, 0, 1), dusk = clamp(1 - Math.abs(el - 2) / 9, 0, 1);
   const grey = clamp((wx.cloud - .35) * .9 + wx.rain * .35 + wx.fog * .2, 0, 1);
 
+  T = THEMES[profile.scene] || BASE;
   // ciel
   let gr = g.createLinearGradient(0, 0, 0, hy);
-  gr.addColorStop(0, '#1458E0'); gr.addColorStop(1, '#7CC4FF'); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
+  gr.addColorStop(0, T.sky[0]); gr.addColorStop(1, T.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
   if (dusk > 0) { gr = g.createLinearGradient(0, hy * .2, 0, hy); gr.addColorStop(0, 'rgba(120,70,190,0)'); gr.addColorStop(1, `rgba(255,140,100,${.85 * dusk})`); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2); }
   // le soleil (ou la lune) suit l'heure, du levant au couchant
   const h = hourNow(), st = sunTimes(), day = h >= st.rise && h <= st.set;
@@ -1563,6 +1624,7 @@ function drawIsland(now, t, el, kind) {
   gr = g.createRadialGradient(sx, sy, 8, sx, sy, 110 * k);
   gr.addColorStop(0, `rgba(255,241,210,${.55 * clear})`); gr.addColorStop(1, 'rgba(255,241,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, hy);
   ellipse(sx, sy, (day ? 24 : 17) * k, (day ? 24 : 17) * k, day ? `rgba(255,233,190,${.25 + .75 * clear})` : `rgba(235,240,255,${.25 + .75 * clear})`);
+  if (T === THEMES.fjord) aurora(hy, t, night * Math.max(0, 1 - grey));
   // les nuages dérivent avec le vent
   const many = Math.round(1 + wx.cloud * 8);
   clouds.slice(0, many).forEach(([x, y, s, v]) => {
@@ -1571,8 +1633,11 @@ function drawIsland(now, t, el, kind) {
   });
 
   // la mer
-  gr = g.createLinearGradient(0, hy, 0, H); gr.addColorStop(0, '#3C7CFA'); gr.addColorStop(1, '#143BC4');
-  g.save(); g.translate(ox, hy - 326 * k); g.scale(k, k); fillP(ART.hill, '#4A7FEC'); g.restore();
+  gr = g.createLinearGradient(0, hy, 0, H); gr.addColorStop(0, T.sea[0]); gr.addColorStop(1, T.sea[1]);
+  g.save(); g.translate(ox, hy - 326 * k); g.scale(k, k); if (T === THEMES.fjord) { // des montagnes enneigées à la place de la colline
+    [[-30, 70, 96], [60, 110, 70], [330, 100, 82]].forEach(([x, w, h]) => { tri([[x - w, 327], [x, 327 - h], [x + w, 327]], T.hill); tri([[x - w * .28, 327 - h * .72], [x, 327 - h], [x + w * .28, 327 - h * .72], [x + w * .08, 327 - h * .78], [x - w * .06, 327 - h * .68]], '#E4F0FA'); });
+  } else fillP(ART.hill, T.hill);
+  g.restore();
   g.fillStyle = gr; g.fillRect(0, hy, W, H - hy);
   // la houle : des traits qui avancent, d'autant plus vite qu'il y a du vent
   for (let i = 0; i < 24; i++) {
@@ -1581,6 +1646,12 @@ function drawIsland(now, t, el, kind) {
     const pulse = .5 + .5 * Math.sin(t * 1.3 + i * 2);
     waveDash(x, y + Math.sin(t * 1.5 + i) * 2, (9 + q * 26) * k, `rgba(169,214,255,${(.25 + .5 * pulse) * (.5 + q * .5)})`);
   }
+  if (T === THEMES.banquise) [[.1, .12, 1], [.86, .2, .8], [.07, .62, 1.2], [.93, .72, 1]].forEach(([fx, fy, s], i) => {
+    const x = fx * W + Math.sin(t * .2 + i) * 10, y = hy + fy * (H - hy) * .7 + Math.sin(t * .9 + i) * 2, u = s * k;
+    ellipse(x, y + 3, 34 * u, 6 * u, 'rgba(255,255,255,.45)');
+    tri([[x - 28 * u, y], [x - 12 * u, y - 22 * u], [x - 3 * u, y - 14 * u], [x + 8 * u, y - 34 * u], [x + 28 * u, y]], '#F4FBFF');
+    tri([[x + 8 * u, y - 34 * u], [x + 28 * u, y], [x + 6 * u, y]], '#B9D8F2');
+  });
   // un voilier passe à l'horizon
   const bx = ((t * 5 + 40) % (W + 90)) - 45;
   tri([[bx, hy - 20], [bx + 11, hy - 3], [bx, hy - 3]], '#F4FAFF'); tri([[bx - 2, hy - 15], [bx - 9, hy - 3], [bx - 2, hy - 3]], '#FFC790');
@@ -1595,27 +1666,27 @@ function drawIsland(now, t, el, kind) {
     g.save(); g.translate(200, 512); g.scale(1 + q * .13, 1 + q * .1); g.translate(-200, -512);
     g.strokeStyle = `rgba(169,214,255,${.55 * (1 - q)})`; g.lineWidth = 2.5; g.stroke(ART.ring); g.restore();
   }
-  breathe(ART.ring, .012 * tide, '#5FA6FF');
-  breathe(ART.foam, .01 * Math.sin(t * 1.1 - .8), '#E4F4FF');
-  fillP(ART.sand, '#FFD9A0');
+  breathe(ART.ring, .012 * tide, T.ring);
+  breathe(ART.foam, .01 * Math.sin(t * 1.1 - .8), T.foam);
+  fillP(ART.sand, T.sand);
   g.save(); g.clip(ART.sand);
-  fillP(ART.dune, '#F4AE7C');
+  fillP(ART.dune, T.dune);
   grains.slice(0, 90).forEach(([x, y]) => ellipse(45 + x * 320, 330 + y * 365, 1.2, 1, 'rgba(154,79,60,.22)'));
   g.restore();
   // le chemin
   g.strokeStyle = '#FFE8C4'; g.lineWidth = 9; g.lineCap = 'round'; g.setLineDash([2, 14]); 
-  fillP(ART.green, '#2F9E7A'); fillP(ART.shade, '#1F7A66'); fillP(ART.shine, '#6CC89A');
+  fillP(ART.green, T.green); fillP(ART.shade, T.shade); fillP(ART.shine, T.shine);
   g.stroke(ART.path); g.setLineDash([]);
   // herbes et fleurs
   [[100,440],[175,385],[235,420],[318,486],[186,505],[222,556],[296,568],[160,455]].forEach(([x, y], i) => {
     const sway = Math.sin(t * 1.8 + i) * (1 + wind * 4);
-    g.strokeStyle = '#6CC89A'; g.lineWidth = 1.8;
+    g.strokeStyle = T.shine; g.lineWidth = 1.8;
     for (let j = -1; j <= 1; j++) { g.beginPath(); g.moveTo(x + j * 3, y); g.quadraticCurveTo(x + j * 4, y - 6, x + j * 7 + sway, y - 11 + Math.abs(j) * 3); g.stroke(); }
-    if (i % 2 === 0) { ellipse(x + sway * .7 + 9, y - 7, 3.5, 3.5, i % 4 ? '#FFE3B8' : '#F0906A'); ellipse(x + sway * .7 + 9, y - 7, 1.2, 1.2, '#7A3B4E'); }
+    if (i % 2 === 0 && T !== THEMES.banquise) { ellipse(x + sway * .7 + 9, y - 7, 3.5, 3.5, i % 4 ? '#FFE3B8' : '#F0906A'); ellipse(x + sway * .7 + 9, y - 7, 1.2, 1.2, '#7A3B4E'); }
   });
 
   // la falaise et le phare
-  fillP(ART.cliff, '#7A3B4E'); fillP(ART.cliffLit, '#FEC690'); fillP(ART.cliffMid, '#F0906A');
+  fillP(ART.cliff, T.cliff); fillP(ART.cliffLit, T.lit); fillP(ART.cliffMid, T.mid);
   tri([[276, 306], [283, 209], [307, 209], [314, 306]], '#FFFFFF');
   ellipse(295, 306, 19, 5, '#FFFFFF');
   tri([[298, 209], [307, 209], [314, 306], [299, 310]], '#B9D8F8');
@@ -1650,7 +1721,7 @@ function drawIsland(now, t, el, kind) {
   [-44, -20].forEach(x => box(x, 2, 4, 12, '#7A3B4E', 2)); box(-52, -5, 60, 10, '#E89A62', 2);
   for (let x = -42; x < 4; x += 10) box(x, -5, 1.5, 10, '#9C4F3C');
   g.restore();
-  const waiting = received.filter(w => w.bottle !== false).length;
+  const waiting = afloat().length;
   [[105, 512, .72, .1], [72, 536, .92, -.12], [96, 578, .6, .25]].slice(0, Math.min(3, waiting)).forEach(([x, y, s, a], i) => {
     const bob = Math.sin(t * 1.7 + i * 2);
     ellipse(x, y + 8 * s, (28 + bob * 4) * s, 4 * s, 'rgba(228,244,255,.55)');
@@ -1661,10 +1732,18 @@ function drawIsland(now, t, el, kind) {
   g.save(); g.translate(318, 646); g.rotate(.3);
   for (let i = 0; i < 5; i++) { g.rotate(Math.PI * .4); tri([[-4, 0], [0, -13], [4, 0]], '#E0714F'); } ellipse(0, 0, 5, 5, '#E0714F'); g.restore();
   [[86, 628], [100, 640], [262, 668]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 6, Math.PI, 0); g.closePath(); g.fillStyle = '#FFF1D8'; g.fill(); box(x - 2, y - 1, 4, 3, '#F0906A', 1); });
+  if (T === THEMES.banquise) { // un manchot à la place du crabe
+    g.save(); g.translate(306 + Math.sin(t * .35) * 16, 600); g.rotate(Math.sin(t * 6) * .1);
+    ellipse(0, 12, 11, 3, 'rgba(62,90,130,.3)'); ellipse(-4, 11, 4, 2.2, '#F59632'); ellipse(4, 11, 4, 2.2, '#F59632');
+    ellipse(0, -3, 10, 15, '#1E2A42'); ellipse(0, 1, 7, 10.5, '#FFFFFF');
+    [-3, 3].forEach(x => { ellipse(x, -11, 2, 2, '#FFFFFF'); ellipse(x, -11, 1, 1, '#121A2C'); }); tri([[-3, -8], [3, -8], [0, -4]], '#F59632');
+    g.restore();
+  } else {
   const cx = 306 + Math.sin(t * .35) * 16, step = Math.cos(t * .35) === 0 ? 0 : t * 12;
   for (let i = -1; i <= 1; i += 2) for (let j = 0; j < 3; j++) { g.strokeStyle = '#AA372D'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx + i * 5, 604 + j * 2); g.lineTo(cx + i * (11 + j), 607 + j * 3 + Math.sin(step + j + i) * 1.5); g.stroke(); }
   ellipse(cx, 604, 8, 6, '#E85F46'); [-3, 3].forEach(x => { ellipse(cx + x, 597, 2, 2, '#FFF6EA'); ellipse(cx + x, 597, 1, 1, '#122'); });
   [-1, 1].forEach(i => ellipse(cx + i * 11, 597 + Math.sin(t * 3 + i), 3.5, 3, '#E85F46'));
+  }
 
   // la bouteille qui attend (ou qui arrive) sur la plage
   if (found.phase !== 'none') {
@@ -1727,6 +1806,130 @@ function weatherFall(t) {
   if (wx.snow > .02) drops.forEach(([x, y, v], i) => { const yy = ((y * H + t * v * 60) % (H + 20)) - 10, xx = ((x * W + Math.sin(t * v + i) * 18) % W + W) % W; ellipse(xx, yy, v * 2.2, v * 2.2, `rgba(255,255,255,${.85 * wx.snow})`); });
 }
 
+/* ---------- la crique : une mer rien que pour les amis ---------- */
+// sans compte ni serveur, les amis et leurs réponses sont des exemples gardés sur ce téléphone
+const FRIEND_WORDS = [
+  "Je suis passée devant la plage où on avait fait un feu. J'ai pensé à toi. On y retourne quand ?",
+  "Nouvelle du jour : j'ai enfin réussi mon gâteau au citron. Je t'en garde une part si tu viens vite.",
+  "Tu me manques un peu. Raconte-moi ta semaine, même les détails idiots.",
+  "Il a plu toute la journée et j'ai chanté très fort dans la cuisine. Aucun témoin, sauf toi maintenant.",
+  "J'ai quelque chose à te raconter, mais de vive voix. Appelle-moi ce soir ?",
+  "Merci pour l'autre fois. Je ne l'ai pas assez dit."
+];
+const letterOf = w => w.friend ? [FRIEND_WORDS[w.i % FRIEND_WORDS.length], w.friend] : LETTERS[w.i];
+let friends = ['Lou', 'Sam', 'Mireille'], friend = 0;
+try { const f = JSON.parse(localStorage.getItem('kymea-amis')); if (Array.isArray(f) && f.length) friends = f; } catch {}
+const keepFriends = () => { try { localStorage.setItem('kymea-amis', JSON.stringify(friends)); } catch {} };
+let dest = null; // l'ami à qui part la bouteille en préparation (personne : elle part au large)
+const afloat = () => received.filter(w => w.friend && w.bottle !== false);
+const SPOTS = [[.24, .535], [.76, .505], [.56, .435]];
+
+function renderFriends() {
+  const list = friends.map((name, i) => {
+    const b = make('button', ''), dot = make('i', '', name[0].toUpperCase());
+    dot.style.background = COLORS[(i + 1) % COLORS.length][1];
+    b.type = 'button'; b.append(dot, make('span', '', name)); b.setAttribute('aria-pressed', i === friend);
+    b.onclick = () => { if (state !== 'rest') return toast("Lance d'abord la bouteille en cours."); friend = i; sound.play('tap'); renderFriends(); label(); };
+    return b;
+  });
+  const add = make('button', 'add'); add.type = 'button'; add.append(make('i', '', '+'), make('span', '', 'Ajouter'));
+  add.onclick = () => { $('friendName').value = ''; $('friendDlg').returnValue = ''; $('friendDlg').showModal(); };
+  $('friends').replaceChildren(...list, add);
+}
+// les bouteilles d'amis qui flottent : un bouton posé sur chacune
+function renderAfloat() {
+  $('afloat').replaceChildren(...afloat().slice(0, 3).map((w, i) => {
+    const b = make('button', ''); b.style.left = `${SPOTS[i][0] * 100}%`; b.style.top = `calc(var(--h) * ${SPOTS[i][1]})`;
+    b.append(make('span', '', w.seen ? w.friend : `${w.friend} · nouveau`));
+    b.onclick = () => { if (state !== 'rest') return; w.seen = true; save(); renderJournal(); openLetter(w.i, w); };
+    return b;
+  }));
+}
+
+function drawCove(now, t, dt, el, p) {
+  const hy = H * .29, night = clamp((-el + 1) / 9, 0, 1), dusk = clamp(1 - Math.abs(el - 2) / 9, 0, 1);
+  const grey = clamp((wx.cloud - .35) * .9 + wx.rain * .35 + wx.fog * .2, 0, 1);
+  const wind = live?.wind != null ? clamp(live.wind / 40, 0, 1) : .25 + wx.rain * .4;
+  let gr = g.createLinearGradient(0, 0, 0, hy);
+  gr.addColorStop(0, '#1458E0'); gr.addColorStop(1, '#7CC4FF'); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
+  if (dusk > 0) { gr = g.createLinearGradient(0, 0, 0, hy); gr.addColorStop(0, 'rgba(120,70,190,0)'); gr.addColorStop(1, `rgba(255,140,100,${.85 * dusk})`); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2); }
+  ellipse(W * .62, hy * .66, 22 * Math.max(.8, S), 22 * Math.max(.8, S), night > .5 ? 'rgba(235,240,255,.9)' : `rgba(255,233,190,${1 - grey * .7})`);
+  clouds.slice(0, Math.round(1 + wx.cloud * 8)).forEach(([x, y, s, v]) => cloud(((x * W + t * v * (4 + wind * 24)) % (W + 240)) - 120, 30 + y * hy * .6, s * .8, `rgba(228,244,255,${.35 + wx.cloud * .25})`));
+
+  // l'eau, abritée : turquoise et calme
+  gr = g.createLinearGradient(0, hy, 0, H);
+  gr.addColorStop(0, '#3C7CFA'); gr.addColorStop(.3, '#2FA5D8'); gr.addColorStop(.75, '#53D3C4'); gr.addColorStop(1, '#2F9E7A');
+  g.fillStyle = gr; g.fillRect(0, hy, W, H - hy);
+  for (let i = 0; i < 22; i++) {
+    const q = (i * .618 + .11) % 1, y = hy + 10 + q * H * .42, x = W * (.18 + ((i * .283) % 1) * .64) + Math.sin(t * .5 + i) * (8 + wind * 20);
+    waveDash(x, y, 6 + q * 24, `rgba(228,244,255,${.18 + .22 * (.5 + .5 * Math.sin(t * 1.4 + i * 2))})`);
+  }
+  // le petit phare de ton île, aperçu par la passe
+  const lx = W * .42;
+  ellipse(lx, hy + 1, 26, 6, '#7A3B4E'); poly([[lx - 5, hy - 2], [lx - 3, hy - 26], [lx + 3, hy - 26], [lx + 5, hy - 2]], '#FFFFFF');
+  g.fillStyle = '#E0714F'; g.fillRect(lx - 4, hy - 17, 8, 5); poly([[lx - 5, hy - 29], [lx, hy - 36], [lx + 5, hy - 29]], '#E0714F'); g.fillStyle = '#FFE8B0'; g.fillRect(lx - 3, hy - 29, 6, 4);
+
+  // les deux bras de falaise qui ferment la crique
+  const low = H * .6;
+  [-1, 1].forEach(side => {
+    const X = f => side < 0 ? W * f : W * (1 - f), top = side < 0 ? H * .135 : H * .175;
+    const shape = (pts, c) => { g.beginPath(); g.moveTo(X(pts[0][0]), pts[0][1]); for (let i = 1; i < pts.length; i += 2) g.quadraticCurveTo(X(pts[i][0]), pts[i][1], X(pts[i + 1][0]), pts[i + 1][1]); g.closePath(); g.fillStyle = c; g.fill(); };
+    ellipse(X(.04), low, W * .3, 13, 'rgba(228,244,255,.55)');
+    shape([[-.05, top], [.1, top - 12], [.16, top + 40], [.2, hy - 10], [.27, hy + 30], [.3, H * .45], [.27, low], [.1, low + 14], [-.05, low]], '#7A3B4E');
+    shape([[-.05, top], [.1, top - 12], [.16, top + 40], [.1, top + 46], [-.05, top + 30]], '#FFC790');
+    shape([[-.05, top + 70], [.09, top + 60], [.13, hy + 40], [.17, H * .46], [.2, low], [.1, low + 10], [.06, H * .44], [.02, H * .34], [-.05, H * .33]], '#F0906A');
+    // pins et buissons au sommet
+    [[.04, 0, 1], [.11, 22, .75]].forEach(([f, dy, s], i) => {
+      const x = X(f) + Math.sin(t * 1.3 + i + side) * wind * 3, y = top + dy;
+      g.fillStyle = '#7A3B4E'; g.fillRect(X(f) - 2, y - 14 * s, 4, 18 * s);
+      [0, 1, 2].forEach(k => poly([[x - (17 - k * 4) * s, y - (10 + k * 13) * s], [x, y - (34 + k * 13) * s], [x + (17 - k * 4) * s, y - (10 + k * 13) * s]], k % 2 ? '#1F7A66' : '#155E52'));
+    });
+    [[.02, 6], [.14, 34], [.19, 62]].forEach(([f, dy]) => ellipse(X(f), top + dy, 17, 9, '#2F9E7A'));
+    // rochers au ras de l'eau
+    ellipse(X(.24), low + 2, 24, 12, '#9C4F3C'); ellipse(X(.3), low + 7, 13, 8, '#7A3B4E');
+  });
+
+  // une barque amarrée qui tangue
+  g.save(); g.translate(W * .8, H * .625 + Math.sin(t * 1.3) * 3); g.rotate(Math.sin(t * .9) * .05);
+  ellipse(0, 13, 46, 6, 'rgba(228,244,255,.55)');
+  g.beginPath(); g.moveTo(-42, -4); g.quadraticCurveTo(0, 30, 44, -7); g.closePath(); g.fillStyle = '#E0714F'; g.fill();
+  g.fillStyle = '#FFFFFF'; g.fillRect(-40, -6, 82, 5); g.fillStyle = '#7A3B4E'; g.fillRect(-6, -10, 16, 4);
+  g.restore();
+
+  // les bouteilles des amis
+  afloat().slice(0, 3).forEach((w, i) => {
+    const x = SPOTS[i][0] * W, y = SPOTS[i][1] * H + Math.sin(t * 1.6 + i * 2) * 3, q = (t * .5 + i * .3) % 1;
+    g.beginPath(); g.ellipse(x, y + 10, 34 + q * 24, 7 + q * 5, 0, 0, 7); g.strokeStyle = `rgba(255,255,255,${.7 * (1 - q)})`; g.lineWidth = 2; g.stroke();
+    seaBottle(x, y, 1.15, -.18 + Math.sin(t * 1.6 + i) * .1);
+  });
+
+  // le ponton, d'où l'on lance
+  const top = H * .655, a = Math.min(W * .34, 190), b = Math.min(W * .52, 300), m = W / 2;
+  [-1, 1].forEach(side => [[a - 8, top], [b - 26, H * .8]].forEach(([dx, y]) => { g.fillStyle = '#7A3B4E'; g.fillRect(m + side * dx - 6, y - 6, 12, 44); ellipse(m + side * dx, y + 38, 14, 4, 'rgba(228,244,255,.6)'); }));
+  poly([[m - a, top], [m + a, top], [m + b, H], [m - b, H]], '#E89A62');
+  g.strokeStyle = '#9C4F3C'; g.lineWidth = 2;
+  for (let i = 1; i < 9; i++) { const q = (i / 9) ** 1.25, y = lerp(top, H, q), w = lerp(a, b, q); g.beginPath(); g.moveTo(m - w, y); g.lineTo(m + w, y); g.stroke(); }
+  poly([[m - a, top], [m + a, top], [m + a + 3, top + 7], [m - a - 3, top + 7]], '#FFC790');
+
+  // la lumière de l'heure et du ciel, puis la guirlande de lanternes
+  g.save(); g.globalCompositeOperation = 'multiply';
+  if (dusk > 0) { g.fillStyle = rgb(mix([255,255,255], [255,196,170], dusk * .7)); g.fillRect(0, 0, W, H); }
+  if (night > 0) { g.fillStyle = rgb(mix([255,255,255], [92,112,188], night * .9)); g.fillRect(0, 0, W, H); }
+  g.restore();
+  if (grey > 0) { g.fillStyle = `rgba(90,108,140,${grey * .28 * (1 - night * .6)})`; g.fillRect(0, 0, W, H); }
+  if (night > 0) stars.forEach(([x, y, r, ph]) => ellipse(W * (.15 + x * .7), y * hy * .8, r * .8, r * .8, `rgba(255,250,235,${night * (1 - grey) * (.55 + .45 * Math.sin(t * 1.5 + ph))})`));
+  const y0 = H * .555, sag = H * .045;
+  const pole = side => m + side * (a + 6);
+  [-1, 1].forEach(side => { g.fillStyle = '#7A3B4E'; g.fillRect(pole(side) - 3, y0 - 4, 6, top - y0 + 14); });
+  g.strokeStyle = '#3a1f2c'; g.lineWidth = 1.5; g.beginPath(); g.moveTo(pole(-1), y0); g.quadraticCurveTo(m, y0 + sag * 2, pole(1), y0); g.stroke();
+  for (let i = 1; i < 8; i++) {
+    const q = i / 8, x = lerp(pole(-1), pole(1), q) + Math.sin(t * 2 + i) * wind * 2, y = y0 + 4 * q * (1 - q) * sag + 7;
+    const glow = g.createRadialGradient(x, y, 1, x, y, 26); glow.addColorStop(0, `rgba(255,214,120,${.18 + .6 * night})`); glow.addColorStop(1, 'rgba(255,214,120,0)');
+    g.fillStyle = glow; g.fillRect(x - 26, y - 26, 52, 52);
+    ellipse(x, y, 4.5, 6, ['#FFE8B0', '#F0906A', '#FFFFFF'][i % 3]);
+  }
+}
+
 /* ---------- boucle ---------- */
 let last = performance.now(), clock = 0, chipText = '';
 const slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? .25 : 1;
@@ -1746,6 +1949,7 @@ function frame(now) {
   const done = () => finish(dt, t, h, el, times, kind);
   stepFound(now);
   if (view === 'island') { drawIsland(now, t, el, kind); return done(); }
+  if (view === 'cove') { drawCove(now, t, dt, el, p); drawBottle(now, p, H * .29); weatherFall(t); return done(); }
 
   const hy = H * .29;
   const scene = SCENES[profile.scene] ? profile.scene : 'cote';
@@ -1866,7 +2070,7 @@ function finish(dt, t, h, el, times, kind) {
   sound.update(t, wx, el > 0);
 
   const moment = el < -6 ? 'Nuit' : el < 4 ? (h < times.noon ? 'Aube' : 'Crépuscule') : h < times.noon - 1 ? 'Matin' : h < times.noon + 2 ? 'Midi' : h < times.set - 1.5 ? 'Après-midi' : 'Soir';
-  const txt = (view === 'island' ? '' : `${fmt(h)} · ${moment} · `) + NAMES[kind] + (real ? ` · ${live.temp} °C` : ' (simulé)');
+  const txt = (view === 'island' ? '' : `${fmt(h)} · ${W < 560 ? '' : `${moment} · `}`) + NAMES[kind] + (real ? ` · ${live.temp} °C` : ' (simulé)');
   if (txt !== chipText) document.getElementById('meteo').textContent = chipText = txt;
 
   requestAnimationFrame(frame);
@@ -1893,7 +2097,8 @@ function openPaper() {
   if (!answering) pick();
   renderKinds();
   $('kinds').hidden = !!answering;
-  $('dlgTitle').textContent = answering ? `En réponse à ${answering.sign},` : 'À toi qui trouveras ce mot,';
+  dest = view === 'cove' || answering?.entry?.friend ? (answering?.entry?.friend || friends[friend]) : null;
+  $('dlgTitle').textContent = answering ? `En réponse à ${answering.sign},` : dest ? `Pour ${dest},` : 'À toi qui trouveras ce mot,';
   sound.play('paper'); dlg.returnValue = ''; dlg.showModal(); msg.focus();
 }
 msg.oninput = () => { $('count').textContent = `${msg.value.length} / 600`; roll.disabled = !msg.value.trim(); };
@@ -1912,7 +2117,7 @@ dlg.addEventListener('close', () => {
   if (dlg.returnValue !== 'go') return;           // le brouillon reste sur la feuille
   if (reply) { // la bouteille reçue devient la vôtre, et repart avec la réponse
     cargo = reply.kind; shop.stock[cargo] = (shop.stock[cargo] || 0) + 1;
-    takeAway(reply, false); keepShop(); renderShop(); show('home');
+    takeAway(reply, false); keepShop(); renderShop(); show(reply.entry?.friend ? 'cove' : 'home');
   }
   if (state === 'rest') setState('pack');
 });
@@ -1981,14 +2186,17 @@ const book = $('book');
 let page = 0;
 
 function renderJournal() {
-  const waiting = received.filter(w => w.bottle !== false), kept = received.filter(w => w.bottle === false);
-  const unread = waiting.filter(w => !w.seen).length;
+  const waiting = received.filter(w => !w.friend && w.bottle !== false), kept = received.filter(w => w.bottle === false);
+  const unread = afloat().filter(w => !w.seen).length;
   $('badge').textContent = unread; $('badge').hidden = !unread;
   $('spotCove').setAttribute('aria-label', unread ? `Crique, ${unread} mot(s) non lu(s)` : 'Crique');
   $('benchInfo').textContent = kept.length ? `${kept.length} mot${kept.length > 1 ? 's' : ''} gardé${kept.length > 1 ? 's' : ''}. Balaie pour tourner les pages.` : "Aucun mot gardé pour l'instant. Passe par la crique ou la plage.";
-  $('coveInfo').textContent = waiting.length ? `${waiting.length} bouteille${waiting.length > 1 ? 's' : ''} à ouvrir.` : "La crique est vide. Lance une bouteille : la mer t'en rapportera.";
+  $('inboxInfo').textContent = waiting.length ? `${waiting.length} bouteille${waiting.length > 1 ? 's' : ''} à ouvrir.` : "Plus rien à ouvrir pour le moment.";
+  $('returned').textContent = `${waiting.length} bouteille${waiting.length > 1 ? 's' : ''} revenue${waiting.length > 1 ? 's' : ''} du large`;
+  $('returned').hidden = view !== 'home' || !waiting.length;
+  renderAfloat();
   $('words').replaceChildren(...waiting.map(w => {
-    const [text, sign] = LETTERS[w.i];
+    const [text, sign] = letterOf(w);
     const li = make('li', ''), card = make('button', ''), meta = make('span', 'meta');
     meta.append(make('span', '', `— ${sign}`), make('span', w.seen ? '' : 'new', w.seen ? 'Bouteille à traiter' : 'Nouveau'));
     const body = make('span', ''); body.append(make('span', 'excerpt', text), meta);
@@ -1999,7 +2207,7 @@ function renderJournal() {
   // une page par mot gardé, le plus récent d'abord
   book.querySelectorAll('.page:not(#mail)').forEach(el => el.remove());
   kept.sort((a, b) => (b.keptAt || b.at) - (a.keptAt || a.at)).forEach(w => {
-    const [text, sign] = LETTERS[w.i], sheet = make('article', 'page'), date = make('time', '', longDate(w.keptAt || w.at));
+    const [text, sign] = letterOf(w), sheet = make('article', 'page'), date = make('time', '', longDate(w.keptAt || w.at));
     date.dateTime = new Date(w.keptAt || w.at).toISOString();
     sheet.append(date, make('p', 'entry', text), make('p', 'by', `— ${sign}`));
     book.append(sheet);
@@ -2072,10 +2280,10 @@ addEventListener('keydown', e => {
 // entry : le mot de l'établi ; sans lui, c'est la bouteille échouée sur la plage
 let opened = null, answering = null;
 function openLetter(i, entry) {
-  const [text, sign] = LETTERS[i];
+  const [text, sign] = entry ? letterOf(entry) : LETTERS[i];
   opened = { i, entry, sign, kind: (entry && entry.kind) || 'verre' };
   const intact = !entry || entry.bottle !== false;
-  $('letterTitle').textContent = !entry ? 'Un mot trouvé sur la plage' : intact ? `Arrivé en ${KINDS[opened.kind].name.toLowerCase()}` : 'Un mot gardé';
+  $('letterTitle').textContent = !entry ? 'Un mot trouvé sur la plage' : intact && entry.friend ? `${entry.friend} t'a écrit` : intact ? `Arrivé en ${KINDS[opened.kind].name.toLowerCase()}` : 'Un mot gardé';
   $('letterText').textContent = text; $('letterSign').textContent = `— ${sign}`;
   $('choices').hidden = !intact; $('closeRow').hidden = intact;
   $('replyInfo').textContent = 'Utilise 1 papier, sa bouteille repart';
@@ -2129,13 +2337,14 @@ const wait = sec => sec >= 60 ? `${Math.floor(sec / 60)} min ${String(sec % 60).
 const left = until => Math.max(0, Math.ceil((until - Date.now()) / 1000));
 
 function label() {
-  btn.textContent = state === 'ready' ? 'Lancer la bouteille' : total() ? 'Envoyer une bouteille à la mer' : 'Fabriquer une bouteille';
+  btn.textContent = state === 'ready' ? 'Lancer la bouteille' : !total() ? 'Fabriquer une bouteille' : view === 'cove' ? `Écrire à ${friends[friend]}` : 'Envoyer une bouteille à la mer';
 }
 function send() { // la bouteille quitte le stock et part en voyage
   shop.stock[cargo] = Math.max(0, (shop.stock[cargo] || 0) - 1);
   shop.paper = Math.max(0, shop.paper - 1); // la feuille du mot
   shop.sent++;
-  shop.voyages.push({ kind: cargo, back: Date.now() + KINDS[cargo].trip * 1000 });
+  const trip = dest ? Math.round(KINDS[cargo].trip / 2) : KINDS[cargo].trip; // un ami, c'est plus près que le large
+  shop.voyages.push({ kind: cargo, trip, friend: dest, back: Date.now() + trip * 1000 });
   keepShop(); renderShop();
 }
 
@@ -2217,13 +2426,13 @@ function renderSea() {
   routes.forEach((r, key) => { if (!keys.has(key)) { r.g.remove(); routes.delete(key); } });
   const items = [...shop.voyages].sort((a, b) => a.back - b.back).map(v => {
     const key = `${v.kind}-${v.back}`, r = routes.get(key) || routes.set(key, route(v)).get(key);
-    const k = clamp(1 - (v.back - Date.now()) / (KINDS[v.kind].trip * 1000), 0, 1);
+    const k = clamp(1 - (v.back - Date.now()) / ((v.trip || KINDS[v.kind].trip) * 1000), 0, 1);
     const length = r.length || (r.length = r.todo.getTotalLength()), pt = r.todo.getPointAtLength(length * k);
     r.boat.style.transform = `translate(${pt.x}px, ${pt.y}px)`;
     r.done.style.strokeDasharray = `${length * k} ${length}`;
     const li = document.createElement('li'), dot = document.createElement('i'), name = document.createElement('span'), when = document.createElement('span');
     dot.style.background = KINDS[v.kind].tint ? `rgb(${KINDS[v.kind].tint})` : '#8fd6c8';
-    name.textContent = `${KINDS[v.kind].name} · ${k < .35 ? "s'éloigne" : k < .65 ? 'au large' : 'sur le retour'}`;
+    name.textContent = `${KINDS[v.kind].name}${v.friend ? ` pour ${v.friend}` : ''} · ${k < .35 ? "s'éloigne" : k < .65 ? 'au large' : 'sur le retour'}`;
     when.textContent = wait(left(v.back)); li.append(dot, name, when); return li;
   });
   if (!items.length) items.push(Object.assign(document.createElement('li'), { textContent: 'Aucune bouteille en mer. Lance-en une depuis la plage.' }));
@@ -2251,14 +2460,16 @@ function tick() {
     shop.voyages = shop.voyages.filter(v => left(v.back)); changed = true;
     home.forEach(v => {
       for (let n = 0; n < KINDS[v.kind].words; n++) {
-        const unused = LETTERS.map((_, i) => i).filter(i => !received.some(w => w.i === i));
-        const i = unused.length ? unused[Math.floor(Math.random() * unused.length)] : Math.floor(Math.random() * LETTERS.length);
-        received.unshift({ i, at: Date.now(), seen: false, kind: n ? 'fiole' : v.kind, bottle: true });
+        const texts = v.friend ? FRIEND_WORDS : LETTERS;
+        const unused = texts.map((_, i) => i).filter(i => !received.some(w => w.i === i && w.friend === (v.friend || undefined)));
+        const i = unused.length ? unused[Math.floor(Math.random() * unused.length)] : Math.floor(Math.random() * texts.length);
+        received.unshift({ i, friend: v.friend || undefined, at: Date.now(), seen: false, kind: n ? 'fiole' : v.kind, bottle: true });
         shop.got++;
       }
     });
     save(); renderJournal(); sound.play('wash');
-    toast(home.length > 1 ? 'Des bouteilles sont revenues : va voir à la crique.' : `Ta ${KINDS[home[0].kind].name.toLowerCase()} est revenue avec ${KINDS[home[0].kind].words > 1 ? 'deux mots' : 'un mot'}.`);
+    const v = home[0];
+    toast(home.length > 1 ? 'Des bouteilles sont arrivées.' : v.friend ? `${v.friend} t'a répondu : va voir à la crique.` : `Ta ${KINDS[v.kind].name.toLowerCase()} est revenue du large.`);
   }
   if (changed) { keepShop(); label(); }
   if (changed || ((!bench.hidden || !sea.hidden) && (shop.craft || shop.voyages.length))) renderShop();
@@ -2269,16 +2480,25 @@ pick(); renderShop(); label();
 
 // ce que raconte l'île à son arrivée
 function news() {
-  const unread = received.filter(w => w.bottle !== false && !w.seen).length, shore = found.phase === 'beach';
-  const text = shore ? "Une bouteille t'attend sur la plage." : unread ? "Une bouteille t'attend à la crique." : shop.voyages.length ? 'Ta bouteille vogue au large.' : 'La mer est calme. Confie-lui un mot.';
+  const mate = afloat().find(w => !w.seen), back = received.filter(w => !w.friend && w.bottle !== false && !w.seen).length, shore = found.phase === 'beach';
+  const text = mate ? `${mate.friend} t'a envoyé une bouteille à la crique.` : shore ? "Une bouteille t'attend sur la plage." : back ? 'Une bouteille est revenue du large.' : shop.voyages.length ? 'Ta bouteille vogue.' : 'La mer est calme. Confie-lui un mot.';
   if ($('news').textContent !== text) $('news').textContent = text;
-  $('seaBadge').hidden = !shore;
+  $('seaBadge').textContent = (shore ? 1 : 0) + back; $('seaBadge').hidden = !(shore || back);
 }
-const LABELS = { island: 'Ton île, avec son phare, sa cabane, son échoppe et sa crique', home: 'Une plage au bord de la mer, avec une bouteille posée sur le sable' };
+const LABELS = { island: 'Ton île, avec son phare, sa cabane, son échoppe et sa crique', home: 'Une plage au bord de la mer, avec une bouteille posée sur le sable', cove: 'Une crique entre deux falaises, avec un ponton et les bouteilles de tes amis' };
+let scenePlace = 'home';
 function show(next) {
-  if (next !== 'home' && state === 'aim') setState('ready');
+  // la mer et la crique partagent le même lancer : on ne transporte pas une bouteille de l'une à l'autre
+  const place = v => v === 'home' || v === 'cove';
+  if (place(next) && next !== scenePlace) {
+    if (['pack', 'ready', 'aim', 'throw'].includes(state)) setState('rest');
+    else if (state === 'fly' || state === 'drift') setState('back');
+    scenePlace = next;
+  } else if (!place(next) && state === 'aim') setState('ready');
   view = next;
-  bench.hidden = view !== 'bench'; journal.hidden = view !== 'journal'; sea.hidden = view !== 'sea'; me.hidden = view !== 'me'; $('cove').hidden = view !== 'cove';
+  bench.hidden = view !== 'bench'; journal.hidden = view !== 'journal'; sea.hidden = view !== 'sea'; me.hidden = view !== 'me'; $('inbox').hidden = view !== 'inbox';
+  $('friends').hidden = $('afloat').hidden = view !== 'cove';
+  $('returned').hidden = view !== 'home';
   $('welcome').hidden = $('spots').hidden = view !== 'island';
   const tower = view === 'sea' || view === 'me';
   $('lamp').hidden = !tower;
@@ -2289,10 +2509,18 @@ function show(next) {
   if (view === 'island') { layIsle(); news(); }
   if (view === 'bench') { renderShop(); bench.scrollTop = 0; }
   if (view === 'journal') { page = 0; renderJournal(); }
-  if (view === 'cove') { $('cove').scrollTop = 0; renderJournal(); }
+  if (view === 'inbox') { $('inbox').scrollTop = 0; renderJournal(); }
+  if (place(view)) { renderFriends(); renderJournal(); label(); }
   if (view === 'sea') renderSea();
   if (view === 'me') { me.scrollTop = 0; $('sent').textContent = shop.sent; $('got').textContent = shop.got; $('sizes').textContent = `Affichage ${W}×${H} · vue ${innerHeight} · écran ${screen.height}`; }
 }
+$('returned').onclick = () => show('inbox');
+$('friendDlg').addEventListener('close', () => {
+  const name = $('friendName').value.trim();
+  if ($('friendDlg').returnValue !== 'go' || !name) return;
+  if (!friends.includes(name)) friends.push(name);
+  friend = friends.indexOf(name); keepFriends(); renderFriends(); label();
+});
 $('tabIsle').onclick = () => show('island');
 $('tabLight').onclick = () => show('sea');
 $('lampSea').onclick = () => show('sea');
@@ -2350,7 +2578,7 @@ const THUMBS = {
   banquise: thumb('#3a7aa6', '#eef6ff', ['<path d="M50 31l18-22 9 9 9-6 16 19zM0 31l14-12 14 12z" fill="#eef8ff"/>', '<ellipse cx="30" cy="50" rx="5" ry="8" fill="#1e2a42"/><ellipse cx="30" cy="52" rx="3" ry="5" fill="#fff"/>'])
 };
 $('scenes').append(...Object.entries(SCENES).map(([key, sc]) => {
-  const b = choice(sc.name, () => { profile.scene = key; toast('Décor changé : va à la mer pour le voir.'); });
+  const b = choice(sc.name, () => { profile.scene = key; toast('Décor changé sur ton île et à la mer.'); });
   b.value = key; b.innerHTML = THUMBS[key] + sc.name; return b;
 }));
 $('voices').append(...[['femme', 'Féminine'], ['homme', 'Masculine']].map(([key, name]) => {
@@ -2364,6 +2592,9 @@ first.value = nameInput.value = profile.name;
 first.oninput = () => { profile.name = nameInput.value = first.value; keepProfile(); renderProfile(); };
 first.onkeydown = e => { if (e.key === 'Enter') first.blur(); };
 renderProfile();
+try {
+  if (!localStorage.getItem('kymea-crique')) { received.unshift({ i: 0, friend: 'Lou', at: Date.now(), seen: false, kind: 'verre', bottle: true }); save(); localStorage.setItem('kymea-crique', '1'); }
+} catch {}
 setFound('beach'); // à l'ouverture, une bouteille attend déjà sur la plage
 renderJournal();
 show('island');
