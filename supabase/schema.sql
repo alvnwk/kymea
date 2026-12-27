@@ -23,7 +23,7 @@ create table public.bottles (
   sender uuid not null default auth.uid() references public.profiles (id) on delete cascade,
   recipient uuid not null references public.profiles (id) on delete cascade,
   body text not null check (char_length(body) between 1 and 600),
-  kind text not null default 'verre' check (kind in ('verre', 'fiole', 'jeanne')),
+  kind text not null default 'verre' check (kind in ('verre', 'fiole', 'jeanne', 'oiseau')),
   sent_at timestamptz not null default now(),
   arrives_at timestamptz not null default now(),
   opened_at timestamptz
