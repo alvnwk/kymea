@@ -98,16 +98,27 @@
   #inbox[hidden] { display: none; }
   #inbox h1 { font: 800 34px var(--font); }
   #inbox > p { font: 600 15px var(--font); margin: 4px 0 20px; }
-  /* l'établi : un plan de travail en bois où sont posés les mots */
-  #bench { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
-           padding: calc(max(14px, env(safe-area-inset-top)) + 6px) max(16px, calc(50% - 300px)) calc(env(safe-area-inset-bottom) + 100px);
-           background: radial-gradient(ellipse 90% 42% at 50% 0, rgba(255,190,110,.35), transparent), repeating-linear-gradient(90deg, transparent 0 92px, rgba(20,8,4,.4) 92px 95px),
-                       repeating-linear-gradient(90deg, rgba(255,220,180,.03) 0 7px, transparent 7px 19px), linear-gradient(170deg, #6b4230, #32190f); }
+  /* l'établi : un mur à outils, puis le plateau en bois où sont posées les cartes */
+  #bench { --side: max(16px, calc(50% - 250px)); --top: calc(max(14px, env(safe-area-inset-top)) + 14px);
+           position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; touch-action: pan-y;
+           padding: var(--top) var(--side) calc(env(safe-area-inset-bottom) + 100px);
+           background: repeating-linear-gradient(180deg, transparent 0 86px, rgba(45,20,6,.45) 86px 89px, rgba(255,225,185,.18) 89px 91px),
+                       repeating-linear-gradient(178.6deg, rgba(70,32,10,.13) 0 2px, transparent 2px 13px, rgba(255,220,170,.08) 13px 16px, transparent 16px 29px),
+                       linear-gradient(90deg, #9a6238, #b77c4a 45%, #94592f);
+           background-attachment: local; }
   #bench[hidden] { display: none; }
-  .plaque { position: relative; width: max-content; margin: 0 auto 14px; padding: 4px 28px 8px; margin-top: 14px; border-radius: 10px; background: linear-gradient(#c88f5c, #a66d40);
-            box-shadow: 0 5px 0 #6d4327, 0 12px 18px rgba(0,0,0,.35); transform-origin: 50% -40px; }
-  .plaque::before { content: ""; position: absolute; left: 22px; right: 22px; bottom: 100%; height: 18px; border: 2px solid #d9b98c; border-width: 0 2px; }
-  #bench h1 { font: 700 28px "Bradley Hand", "Segoe Print", cursive; color: #3a1f12; }
+  .wall { position: relative; margin: calc(-1 * var(--top)) calc(-1 * var(--side)) 0; padding: var(--top) var(--side) 0;
+          background: radial-gradient(circle, #13262c 0 3px, rgba(255,255,255,.14) 3.5px 4.5px, transparent 5px) 0 0 / 26px 26px, linear-gradient(170deg, #35606a, #1f3f49); }
+  /* le chant épais du plateau, et son ombre sur le bois */
+  .lip { height: 30px; margin: 0 calc(-1 * var(--side)); position: relative;
+         background: linear-gradient(#e2ab72 0 8px, #8b552e 8px 11px, #7a4624 60%, #5d321a);
+         box-shadow: 0 10px 14px rgba(35,14,3,.45); }
+  .lip svg { position: absolute; right: calc(var(--side) + 6px); top: 4px; width: 66px; height: 59px; }
+  #shelf { display: flex; align-items: flex-end; justify-content: center; gap: 2px; height: 108px; margin-top: 14px; }
+  #shelf svg { flex: 0 1 62px; min-width: 0; height: 96px; margin-bottom: -5px; filter: drop-shadow(0 5px 3px rgba(0,0,0,.4)); }
+  #shelf.none svg { opacity: .25; }
+  #bench h1 { font: 800 32px var(--font); letter-spacing: -.02em; color: #fff; }
+  #bench .top p { font: 500 14px var(--font); color: #cfe6ea; margin: 2px 0 12px; }
   #journal { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); display: flex; flex-direction: column;
              padding: calc(max(14px, env(safe-area-inset-top)) + 6px) max(14px, calc(50% - 250px)) calc(env(safe-area-inset-bottom) + 82px);
              background: linear-gradient(170deg, #1c3a4a, #0b2231); }
@@ -150,22 +161,25 @@
   #words .excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 15px/1.4 var(--font); }
   #words .meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font: 500 12.5px var(--font); opacity: .75; }
   #words .new { color: #c93a26; font-weight: 800; }
-  #bench h2 { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #ffd9bd; margin: 20px 0 10px; }
-  #bench .small { font-size: 12px; color: #d8bba5; margin-top: 8px; }
-  #craft { display: flex; flex-direction: column; gap: 9px; }
-  .recipe { display: grid; grid-template-columns: 66px 1fr; gap: 6px 12px; position: relative; padding: 14px 12px 12px; border-radius: 6px 14px 8px 12px; color: #5a3a2a;
-            background: radial-gradient(circle at 20% 15%, rgba(255,255,255,.45), transparent 55%), #e9d2a8; box-shadow: 0 6px 14px rgba(0,0,0,.35); }
-  .recipe::before { content: ""; position: absolute; top: -5px; left: 50%; width: 13px; height: 13px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ff9a8c, #b9291c); box-shadow: 0 2px 3px rgba(0,0,0,.4); }
-  .recipe > svg { width: 66px; height: 96px; border: 1.5px dashed rgba(90,58,42,.4); border-radius: 8px; background: rgba(90,58,42,.1); padding: 4px; }
-  .recipe div { min-width: 0; font-size: 12px; line-height: 1.4; }
-  .recipe b { display: block; font: 700 21px "Bradley Hand", "Segoe Print", cursive; color: #3a2634; }
-  .chips { display: flex; gap: 5px; margin-top: 7px; flex-wrap: wrap; }
-  .chips i { font-style: normal; display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,.6); font-weight: 700; }
-  .chips i.lack { background: #f6c3b8; color: #8d1f14; }
+  #bench h2 { font: 800 18px var(--font); color: #fff6e8; margin: 22px 0 12px; text-shadow: 0 2px 3px rgba(40,16,4,.6); }
+  #bench .small { font-size: 12px; color: #fff0dc; margin-top: 12px; text-align: center; text-shadow: 0 1px 2px rgba(40,16,4,.7); }
+  #craft { display: flex; flex-direction: column; gap: 12px; }
+  .recipe { display: grid; grid-template-columns: 76px 1fr; gap: 12px 14px; padding: 14px; border-radius: 24px; background: #fffaf2; color: #53608c; box-shadow: 0 3px 0 #d9c4a4, 0 12px 20px rgba(45,18,4,.45); }
+  .recipe > svg { width: 76px; height: 100px; border-radius: 18px; background: linear-gradient(160deg, #e3edff, #c6d8ff); padding: 8px 6px; }
+  .recipe div { min-width: 0; font: 500 13px/1.4 var(--font); }
+  .recipe b { display: block; font: 800 18px var(--font); color: var(--navy); margin-bottom: 2px; }
+  .gauge { display: flex; align-items: center; gap: 4px; margin-top: 8px; font-size: 12px; font-weight: 700; color: var(--navy); }
+  .gauge u { width: 16px; height: 6px; border-radius: 3px; background: #dfe6fa; }
+  .gauge u.full { background: #2f6bff; }
+  .gauge em { font-style: normal; margin-left: 4px; }
+  .chips { display: flex; gap: 6px; margin-top: 8px; flex-wrap: wrap; }
+  .chips i { font-style: normal; display: flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; background: #eef2fd; color: var(--navy); font-weight: 700; font-size: 12px; }
+  .chips i.lack { background: #ffe4df; color: #b3261a; }
   .chips svg { width: 14px; height: 14px; }
-  .recipe button { grid-column: 1 / -1; position: relative; overflow: hidden; padding: 10px; border-radius: 10px; background: #d64a35; color: #fff6ea; font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums; box-shadow: 0 3px 0 #8d2a1c; }
-  .recipe button[disabled] { background: rgba(90,58,42,.22); color: #5a3a2a; box-shadow: none; }
-  .recipe button.busy { background: linear-gradient(90deg, #e9a23b var(--done), rgba(90,58,42,.22) var(--done)); color: #3a2634; }
+  .recipe button { grid-column: 1 / -1; padding: 13px; border-radius: 999px; background: #ff5a4a; color: #fff; font: 800 15px var(--font); font-variant-numeric: tabular-nums; }
+  .recipe button:active { scale: .98; }
+  .recipe button[disabled] { background: #eef2fd; color: #7b86ad; }
+  .recipe button.busy { background: linear-gradient(90deg, #ffc24d var(--done), #eef2fd var(--done)); color: var(--navy); }
   #kinds { display: flex; gap: 6px; margin: 8px 0 4px; }
   #kinds label { flex: 1; cursor: pointer; }
   #kinds input { position: absolute; opacity: 0; }
@@ -179,14 +193,10 @@
   .choices .go { background: #ff5a4a; border-color: #ff5a4a; color: #fff; }
   .choices .quiet { border: 0; text-align: center; font-weight: 400; padding: 4px; }
   .choices[hidden], #closeRow[hidden], .choices button[hidden] { display: none; }
-  #stock { display: flex; gap: 10px; }
-  .jar { flex: 1; display: flex; flex-direction: column; align-items: center; font-size: 12.5px; color: #e6cdb8; }
-  .jar svg { width: 70px; height: 78px; }
-  .jar b { margin-top: -7px; min-width: 34px; padding: 0 8px; position: relative; border-radius: 6px; background: #fbf0da; color: #3a2634; font-size: 19px; text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
-  .jar span { margin-top: 4px; }
-  #shelf { display: flex; align-items: flex-end; justify-content: center; flex-wrap: wrap; column-gap: 4px; min-height: 66px; padding: 0 10px; border-bottom: 10px solid #a66d40; border-radius: 0 0 6px 6px; box-shadow: 0 9px 12px -4px rgba(0,0,0,.5); }
-  #shelf svg { width: 34px; height: 54px; margin-bottom: -2px; }
-  #shelf p { align-self: center; font-size: 13px; color: #e6cdb8; }
+  #stock { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .mat { display: grid; justify-items: center; gap: 2px; padding: 12px 6px 10px; border-radius: 20px; background: #fffaf2; color: #53608c; font: 600 12.5px var(--font); box-shadow: 0 8px 14px rgba(0,0,0,.35); }
+  .mat svg { width: 30px; height: 30px; padding: 6px; box-sizing: content-box; border-radius: 50%; background: #f1e4cc; }
+  .mat b { font: 800 26px var(--font); color: var(--navy); font-variant-numeric: tabular-nums; }
   #sea { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); display: flex; flex-direction: column; gap: 10px;
          padding: calc(max(14px, env(safe-area-inset-top)) + 62px) max(14px, calc(50% - 250px)) calc(env(safe-area-inset-bottom) + 82px);
          background: linear-gradient(170deg, #1a4fc0, #0a1f78); }
@@ -325,10 +335,11 @@
   /* arrivée sur une page */
   .meteo { animation: drop .5s ease-out backwards; }
   .send { animation: rise .6s .1s cubic-bezier(.2,1.4,.4,1) backwards; }
-  .plaque { animation: swing 1.3s ease-out backwards; }
-  #stock, #shelf, #craft + .small { animation: rise .45s .1s ease-out backwards; }
+  #bench .top { animation: rise .45s ease-out backwards; }
+  #shelf { animation: rise .45s .2s ease-out backwards; }
+  #stock, #craft + .small { animation: rise .45s .1s ease-out backwards; }
   #bench h2 { animation: rise .45s .15s ease-out backwards; }
-  .recipe { animation: pinned .5s cubic-bezier(.2,1.3,.4,1) backwards; }
+  .recipe { animation: rise .45s cubic-bezier(.2,1.2,.4,1) backwards; }
   .recipe:nth-child(1) { animation-delay: .2s; } .recipe:nth-child(2) { animation-delay: .3s; } .recipe:nth-child(3) { animation-delay: .4s; }
   #sea h1, #fleet { animation: rise .45s ease-out backwards; }
   #chart { animation: unroll .8s ease-out backwards; }
@@ -338,10 +349,9 @@
   .counts div + div { animation-delay: .35s; }
   @keyframes drop { from { opacity: 0; translate: 0 -24px; } }
   @keyframes rise { from { opacity: 0; translate: 0 26px; } }
-  @keyframes swing { 0% { opacity: 0; rotate: -14deg; } 30% { opacity: 1; rotate: 9deg; } 55% { rotate: -5deg; } 78% { rotate: 2deg; } }
   @keyframes pinned { from { opacity: 0; translate: 0 -30px; rotate: -5deg; scale: 1.08; } }
   @keyframes unroll { from { clip-path: inset(0 0 100% 0 round 16px); } to { clip-path: inset(0 0 0 0 round 16px); } }
-  @media (prefers-reduced-motion: reduce) { #welcome, #spots .pill, #words li, #chart .beam, .meteo, .send, .plaque, #stock, #shelf, #craft + .small, #bench h2, .recipe, #sea h1, #fleet, #chart, #me h1, #me .small, #me .card, .counts div { animation: none; } .cover { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #welcome, #spots .pill, #words li, #chart .beam, .meteo, .send, #bench .top, #shelf, #stock, #craft + .small, #bench h2, .recipe, #sea h1, #fleet, #chart, #me h1, #me .small, #me .card, .counts div { animation: none; } .cover { display: none; } }
 
   /* comportement d'application : pas de rebond, de sélection ni de zoom accidentels */
   html, body { overscroll-behavior: none; }
@@ -392,10 +402,14 @@
   </button>
 
 <section id="bench" aria-labelledby="benchTitle" hidden>
-  <div class="plaque"><h1 id="benchTitle">Mon établi</h1></div>
-  <div id="stock"></div>
-  <h2>Ma réserve</h2>
-  <div id="shelf"></div>
+  <div class="wall">
+    <div class="top"><h1 id="benchTitle">Mon établi</h1><p id="ready"></p></div>
+    <div id="stock"></div>
+    <div id="shelf" role="img"></div>
+  </div>
+  <div class="lip">
+    <svg viewBox="0 0 78 70" aria-hidden="true"><path d="M8 6h22v24H8zM48 6h22v24H48z" fill="#66737d"/><path d="M28 8h6v20h-6zM44 8h6v20h-6z" fill="#aab6bf"/><path d="M6 28h66v14q0 6-6 6H12q-6 0-6-6z" fill="#4f5b64"/><rect x="33" y="44" width="12" height="16" fill="#aab6bf"/><rect x="18" y="56" width="42" height="7" rx="3.500" fill="#cbd5da"/><circle cx="18" cy="59.500" r="6" fill="#66737d"/><circle cx="60" cy="59.500" r="6" fill="#66737d"/></svg>
+  </div>
   <h2>Fabriquer</h2>
   <div id="craft"></div>
   <p class="small">Durées raccourcies pour l'essai.</p>
@@ -2761,16 +2775,12 @@ const shape = key => [key === 'fiole' ? .7 : key === 'jeanne' ? 1.15 : .9, key =
 
 const MINI = {
   verre: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M2 11L6 1l3 7zM8 13l3-9 2 7z" fill="#6fc3b4" stroke="#2f7d72" stroke-width=".8"/></svg>',
-  liège: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2h8l-1 10H4z" fill="#c08a58" stroke="#7a4f2c"/></svg>'
+  liège: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 2h8l-1 10H4z" fill="#c08a58" stroke="#7a4f2c"/></svg>',
+  papier: '<svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 1h6l3 3v9H3z" fill="#fbf0da" stroke="#8d6f4a"/><path d="M5 6h5M5 8.500h5M5 11h3" stroke="#d64a35"/></svg>'
 };
-const jar = inside => `<svg viewBox="0 0 70 78" aria-hidden="true"><rect x="18" y="2" width="34" height="10" rx="3" fill="#b9835a"/><path d="M16 12h38q10 6 10 16v38q0 10-10 10H16Q6 76 6 66V28q0-10 10-16z" fill="#cfeee8" fill-opacity=".22" stroke="#e8fbf6" stroke-width="1.5"/>${inside}<path d="M13 28v30" stroke="#fff" stroke-opacity=".6" stroke-width="3" stroke-linecap="round"/></svg>`;
-const JARS = [
-  ['Verre', 'glass', '<path d="M12 72l9-22 8 22zM25 72l12-28 7 28zM41 72l10-19 8 19zM20 52l11-12 3 14zM42 50l12-8-3 15z" fill="#79cbbd" stroke="#e8fbf6" stroke-width=".8"/>'],
-  ['Liège', 'cork', [[14,60,-12],[31,62,8],[47,59,20],[22,47,70],[40,46,-35]].map(([x,y,r]) => `<rect x="${x}" y="${y}" width="11" height="15" rx="2" fill="#c08a58" stroke="#7a4f2c" transform="rotate(${r} ${x+5} ${y+7})"/>`).join('')],
-  ['Papier', 'paper', [[14,40,-9],[29,36,4],[44,42,11]].map(([x,y,r]) => `<g transform="rotate(${r} ${x+6} ${y+18})"><rect x="${x}" y="${y}" width="12" height="34" rx="5" fill="#fbf0da" stroke="#a98d69"/><path d="M${x} ${y+18}h12" stroke="#d64a35" stroke-width="3"/></g>`).join('')]
-].map(([name, key, inside]) => {
+const MATS = [['Verre', 'glass', MINI.verre], ['Liège', 'cork', MINI.liège], ['Papier', 'paper', MINI.papier]].map(([name, key, icon]) => {
   const box = document.createElement('div'), count = document.createElement('b'), label = document.createElement('span');
-  box.className = 'jar'; box.innerHTML = jar(inside); label.textContent = name; box.append(count, label); $('stock').append(box);
+  box.className = 'mat'; box.innerHTML = icon; label.textContent = name; box.append(count, label); $('stock').append(box);
   return { key, count };
 });
 
@@ -2780,27 +2790,34 @@ const recipes = Object.entries(KINDS).map(([key, k]) => {
   info.textContent = `${k.note}.`;
   const chips = document.createElement('span'); chips.className = 'chips';
   chips.innerHTML = `<i>${MINI.verre}${k.glass} verre</i><i>${MINI.liège}${k.cork} liège</i>`;
-  text.append(title, info, chips); row.append(text, button); $('craft').append(row);
+  const gauge = document.createElement('span'); gauge.className = 'gauge';
+  gauge.innerHTML = '<u></u>'.repeat(5) + '<em></em>';
+  text.append(title, info, gauge, chips); row.append(text, button); $('craft').append(row);
   button.onclick = () => {
     if (shop.craft || (shop.stock[key] || 0) >= 5 || shop.glass < k.glass || shop.cork < k.cork) return;
     shop.glass -= k.glass; shop.cork -= k.cork;
     shop.craft = { kind: key, until: Date.now() + k.craft * 1000 };
     sound.play('clink'); keepShop(); renderShop();
   };
-  return { key, k, title, button, chips };
+  return { key, k, title, gauge, button, chips };
 });
 
 function renderShop() {
-  JARS.forEach(({ key, count }) => count.textContent = shop[key]);
+  MATS.forEach(({ key, count }) => count.textContent = shop[key]);
+  const ready = total();
+  $('ready').textContent = ready ? `${ready} bouteille${ready > 1 ? 's' : ''} prête${ready > 1 ? 's' : ''} à partir` : 'Aucune bouteille prête';
   const shelf = $('shelf'), held = ['verre', 'fiole', 'jeanne'].flatMap(k => Array(shop.stock[k] || 0).fill(k));
-  if (shelf.dataset.held !== held.join()) {
+  if (shelf.dataset.held !== held.join()) { // les bouteilles prêtes, debout sur l'établi ; à défaut, leur ombre
     shelf.dataset.held = held.join();
-    shelf.innerHTML = held.map(k => ICON(...shape(k))).join('') || '<p>Aucune bouteille prête.</p>';
+    shelf.classList.toggle('none', !held.length);
+    shelf.innerHTML = (held.length ? held : ['verre', 'fiole', 'jeanne']).map(k => ICON(...shape(k))).join('');
     shelf.setAttribute('aria-label', `${held.length} bouteille(s) prête(s)`);
   }
-  recipes.forEach(({ key, k, title, button, chips }) => {
+  recipes.forEach(({ key, k, title, gauge, button, chips }) => {
     const n = shop.stock[key] || 0, busy = !!shop.craft && shop.craft.kind === key;
-    title.textContent = `${k.name} · ${n}`;
+    title.textContent = k.name;
+    gauge.querySelectorAll('u').forEach((u, i) => u.classList.toggle('full', i < n));
+    gauge.lastChild.textContent = `${n} sur 5`;
     chips.children[0].classList.toggle('lack', shop.glass < k.glass);
     chips.children[1].classList.toggle('lack', shop.cork < k.cork);
     button.classList.toggle('busy', busy);
