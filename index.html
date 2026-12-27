@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Kyméa</title>
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#0b2a3c">
@@ -19,6 +19,7 @@
   body { font-family: ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif; color: #fff; }
   canvas { touch-action: none; position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   button, textarea, input, select { font: inherit; color: inherit; }
+  input, textarea, select { font-size: max(16px, 1em); } /* en dessous de 16 px, l'iPhone zoome à la saisie */
   button { cursor: pointer; border: 0; background: none; }
   :focus-visible { outline: 2px solid #ffe3c2; outline-offset: 3px; }
 
@@ -3071,7 +3072,7 @@ function drawPerch(now) {
 function flyBird(incoming, done) {
   if (flight) return done?.();
   const spot = $('perch').getBoundingClientRect(), from = spot.width ? [spot.left + 46, spot.top + 46] : [innerWidth * .78, innerHeight * .72];
-  flight = { incoming, done, from, start: performance.now(), length: still ? 900 : incoming ? 5200 : 5600, feathers: [], beat: 0 };
+  flight = { incoming, done, from, start: performance.now(), length: still ? 3000 : incoming ? 5200 : 5600, feathers: [], beat: 0 };
   skyCv.width = innerWidth * 2; skyCv.height = innerHeight * 2; skyCv.hidden = false;
   sound.play('gull'); requestAnimationFrame(flyFrame);
 }
@@ -3141,6 +3142,7 @@ function welcomeBird(entry) {
   });
 }
 $('perch').onclick = () => { sound.play('tap'); openBird(); };
+$('birdName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }); // Entrée ne doit pas fermer la fenêtre
 $('birdName').onchange = () => { const name = $('birdName').value.trim(); if (name) writeJSON('kymea-oiseau', { ...birdState(), name }); };
 $('birdDlg').addEventListener('close', () => {
   const body = $('birdText').value.trim();
@@ -3172,6 +3174,9 @@ function demoTour() {
 
 show('island');
 addEventListener('resize', layIsle);
+// ni zoom au pincement, ni page restée décalée après le clavier
+document.addEventListener('gesturestart', e => e.preventDefault());
+document.addEventListener('focusout', () => setTimeout(() => { if (!document.activeElement?.matches('input, textarea, select')) { scrollTo(0, 0); resize(); } }, 80));
 requestAnimationFrame(frame);
 if (DEMO) demoTour();
 else {
