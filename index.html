@@ -55,6 +55,29 @@
   #lamp button[aria-pressed="true"] { background: var(--navy); color: #fff; }
   :is(#welcome, #spots, #lamp)[hidden] { display: none; }
 
+  /* connexion et création de compte */
+  #gate { position: fixed; z-index: 4; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; touch-action: pan-y;
+          padding: calc(max(14px, env(safe-area-inset-top)) + 24px) 18px calc(env(safe-area-inset-bottom) + 24px); background: linear-gradient(rgba(10,31,120,.35), rgba(10,31,120,.05) 55%, rgba(10,31,120,.3)); }
+  #gate[hidden] { display: none; }
+  #gate > div { max-width: 400px; margin: 0 auto; animation: rise .5s ease-out backwards; }
+  #gate h1 { font: 800 46px/1 var(--font); text-align: center; text-shadow: 0 3px 16px rgba(10,31,120,.45); }
+  #gate > div > p { font: 600 16px var(--font); text-align: center; margin: 8px 0 18px; text-shadow: 0 2px 10px rgba(10,31,120,.5); }
+  #authForm { padding: 16px 18px 18px; border-radius: 30px; background: #fff; color: var(--navy); box-shadow: 0 8px 0 rgba(10,31,120,.2), 0 20px 40px rgba(10,31,120,.3); font-family: var(--font); }
+  #authTabs { display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #eef4ff; }
+  #authTabs button { flex: 1; padding: 10px 6px; border-radius: 999px; font-size: 14px; font-weight: 700; }
+  #authTabs button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  #authForm label { display: block; margin: 14px 4px 5px; font-size: 13px; font-weight: 700; }
+  #authForm input { width: 100%; height: 48px; padding: 0 16px; border: 2px solid #d3e4ff; border-radius: 16px; background: #fff; color: var(--navy); font-size: 17px; font-weight: 600; }
+  #authForm input:focus { outline: none; border-color: var(--navy); }
+  #authForm [hidden] { display: none; }
+  #authError { min-height: 18px; margin: 10px 4px 6px; font-size: 13px; font-weight: 700; color: #c93a26; }
+  #authGo { width: 100%; height: 52px; border-radius: 999px; background: #ff5a4a; color: #fff; font-size: 16px; font-weight: 800; box-shadow: 0 5px 0 #c93a26; }
+  #authGo[disabled] { opacity: .6; }
+  #authForm small { display: block; margin-top: 14px; font-size: 12px; line-height: 1.4; text-align: center; opacity: .75; }
+  body[data-auth="out"] :is(header, #welcome, #spots, .meteo, .mute) { display: none; }
+  #account { margin-top: 14px; }
+  #logout { padding: 11px 22px; border-radius: 999px; background: #fff; color: var(--navy); font: 800 14px var(--font); }
+
   /* les bouteilles revenues du large */
   #inbox { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
           padding: calc(max(14px, env(safe-area-inset-top)) + 18px) max(18px, calc(50% - 250px)) calc(env(safe-area-inset-bottom) + 100px);
@@ -210,6 +233,7 @@
   #friends button { display: flex; flex: none; align-items: center; gap: 8px; padding: 5px 14px 5px 5px; border-radius: 999px; background: #fff; color: var(--navy); font: 700 14px var(--font); box-shadow: 0 5px 14px rgba(10,31,120,.25); }
   #friends i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; color: #fff; font-style: normal; }
   #friends button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  #friends .ask i { background: #e0533f; }
   #friends .add i { background: #d3e4ff; color: var(--navy); font-size: 19px; }
   #afloat button { position: fixed; z-index: 1; width: 96px; height: 62px; translate: -50% -50%; }
   #afloat span { position: absolute; left: 50%; bottom: 100%; translate: -50% 4px; padding: 4px 11px; border-radius: 999px; background: #fff; color: var(--navy); font: 800 12.5px var(--font); white-space: nowrap; box-shadow: 0 4px 10px rgba(10,31,120,.25); }
@@ -385,11 +409,18 @@
 <div id="afloat" hidden></div>
 <button id="returned" hidden></button>
 
+<dialog id="askDlg" aria-labelledby="askText">
+  <form method="dialog">
+    <h2 id="askText"></h2>
+    <div class="row"><button value="no">Refuser</button><button value="yes" class="go">Accepter</button></div>
+  </form>
+</dialog>
+
 <dialog id="friendDlg" aria-labelledby="friendTitle">
   <form method="dialog">
     <h2 id="friendTitle">Nouvel ami à la crique</h2>
-    <input id="friendName" maxlength="14" aria-label="Son prénom" placeholder="Son prénom" autocomplete="off">
-    <div class="note"><span>Page de test : aucune invitation n'est envoyée.</span></div>
+    <input id="friendName" maxlength="20" aria-label="Son pseudo" placeholder="Son pseudo" autocapitalize="none" spellcheck="false" autocomplete="off">
+    <div class="note"><span>Écris son pseudo exact. Il devra accepter.</span></div>
     <div class="row"><button value="cancel" formnovalidate>Annuler</button><button value="go" class="go">Ajouter</button></div>
   </form>
 </dialog>
@@ -429,7 +460,8 @@
     <div><b id="sent">0</b><span>bouteilles envoyées</span></div>
     <div><b id="got">0</b><span>bouteilles reçues</span></div>
   </div>
-  <p class="small">Tout reste sur ce téléphone.</p>
+  <div id="account"><p class="small" id="who"></p><button id="logout">Se déconnecter</button></div>
+  <p class="small">Ton journal et ton établi restent sur ce téléphone.</p>
   <p class="small" id="sizes"></p>
 </section>
 
@@ -447,7 +479,7 @@
     <h2 id="letterTitle">Un mot trouvé sur la plage</h2>
     <div id="letterText"></div>
     <div id="letterSign"></div>
-    <div class="note"><span>Mot d'exemple, écrit pour la démonstration.</span></div>
+    <div class="note"><span id="letterNote"></span></div>
     <div class="choices" id="choices">
       <button value="reply" class="go">Répondre et la renvoyer<small id="replyInfo"></small></button>
       <button value="keepword">Garder le mot, briser la bouteille<small id="keepInfo"></small></button>
@@ -465,13 +497,34 @@
     <h2 id="dlgTitle">À toi qui trouveras ce mot,</h2>
     <textarea id="msg" maxlength="600" aria-label="Ton message" placeholder="écris ici ce que tu confies à la mer…"></textarea>
     <label class="sign">Signé <input id="name" maxlength="30" placeholder="(facultatif)" autocomplete="off"></label>
-    <div class="note"><span>Page de test : rien n'est envoyé.</span><span id="count">0 / 600</span></div>
+    <div class="note"><span id="dlgNote"></span><span id="count">0 / 600</span></div>
     <div class="row">
       <button value="cancel">Garder pour plus tard</button>
       <button value="go" class="go" id="roll" disabled>Glisser dans la bouteille</button>
     </div>
   </form>
 </dialog>
+
+<div id="gate" role="dialog" aria-modal="true" aria-labelledby="gateTitle" hidden>
+  <div>
+    <h1 id="gateTitle">Kyméa</h1>
+    <p>Ton île et tes bouteilles t'attendent.</p>
+    <form id="authForm" novalidate>
+      <div id="authTabs" role="group" aria-label="Connexion ou création de compte"><button type="button" id="tabIn">Se connecter</button><button type="button" id="tabUp">Créer un compte</button></div>
+      <label for="pseudo" id="pseudoLabel">Pseudo (tes amis te trouvent avec)</label>
+      <input id="pseudo" name="nickname" maxlength="20" autocomplete="nickname" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <label for="email">Adresse e-mail</label>
+      <input id="email" name="email" type="email" maxlength="120" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+      <label for="pass">Mot de passe</label>
+      <input id="pass" name="password" type="password" maxlength="64">
+      <label for="pass2" id="pass2Label">Confirme le mot de passe</label>
+      <input id="pass2" type="password" maxlength="64" autocomplete="new-password">
+      <p id="authError" role="alert"></p>
+      <button id="authGo" type="submit"></button>
+      <small>Version de test. Ton e-mail, ton pseudo et les mots envoyés à tes amis sont gardés sur notre serveur ; ton journal reste sur ce téléphone.</small>
+    </form>
+  </div>
+</div>
 
 <div class="toast glass" id="toast" role="status"></div>
 
@@ -1372,7 +1425,7 @@ function drawMine(now, p, hy) {
       g.restore();
       ellipse(x, y + 34 * s, (38 + Math.sin(e * 4) * 8) * s, 5 * s, rgb(p.foam, .8 * fade));
     }
-    if (q >= 1) { setState('back'); toast(dest ? `Elle vogue vers ${dest}. Page de test : rien n'est envoyé.` : "Elle est partie. Page de test : rien n'a été envoyé."); }
+    if (q >= 1) { setState('back'); toast(dest ? `Elle vogue vers ${dest}.` : "Elle est partie. Page de test : rien n'a été envoyé."); }
   }
 
   else { // une nouvelle bouteille vide réapparaît
@@ -1808,41 +1861,34 @@ function weatherFall(t) {
 }
 
 /* ---------- la crique : une mer rien que pour les amis ---------- */
-// sans compte ni serveur, les amis et leurs réponses sont des exemples gardés sur ce téléphone
-const FRIEND_WORDS = [
-  "Je suis passée devant la plage où on avait fait un feu. J'ai pensé à toi. On y retourne quand ?",
-  "Nouvelle du jour : j'ai enfin réussi mon gâteau au citron. Je t'en garde une part si tu viens vite.",
-  "Tu me manques un peu. Raconte-moi ta semaine, même les détails idiots.",
-  "Il a plu toute la journée et j'ai chanté très fort dans la cuisine. Aucun témoin, sauf toi maintenant.",
-  "J'ai quelque chose à te raconter, mais de vive voix. Appelle-moi ce soir ?",
-  "Merci pour l'autre fois. Je ne l'ai pas assez dit."
-];
-const letterOf = w => w.friend ? [FRIEND_WORDS[w.i % FRIEND_WORDS.length], w.friend] : LETTERS[w.i];
-let friends = ['Lou', 'Sam', 'Mireille'], friend = 0;
-try { const f = JSON.parse(localStorage.getItem('kymea-amis')); if (Array.isArray(f) && f.length) friends = f; } catch {}
-const keepFriends = () => { try { localStorage.setItem('kymea-amis', JSON.stringify(friends)); } catch {} };
+const letterOf = w => w.friend ? [w.text, w.friend] : LETTERS[w.i];
+let outbox = '';
 let dest = null; // l'ami à qui part la bouteille en préparation (personne : elle part au large)
 const afloat = () => received.filter(w => w.friend && w.bottle !== false);
 const SPOTS = [[.43, .53], [.57, .455], [.44, .385]]; // tout au milieu : l'eau libre entre les falaises
 
 function renderFriends() {
-  const list = friends.map((name, i) => {
-    const b = make('button', ''), dot = make('i', '', name[0].toUpperCase());
-    dot.style.background = COLORS[(i + 1) % COLORS.length][1];
-    b.type = 'button'; b.append(dot, make('span', '', name)); b.setAttribute('aria-pressed', i === friend);
-    b.onclick = () => { if (state !== 'rest') return toast("Lance d'abord la bouteille en cours."); friend = i; sound.play('tap'); renderFriends(); label(); };
-    return b;
+  const chip = (cls, initial, text, onclick, color) => {
+    const b = make('button', cls), dot = make('i', '', initial);
+    b.type = 'button'; if (color) dot.style.background = color; b.append(dot, make('span', '', text)); b.onclick = onclick; return b;
+  };
+  const list = friends.map((f, i) => {
+    const b = chip('', f.pseudo[0].toUpperCase(), f.pseudo, () => { if (state !== 'rest') return toast("Lance d'abord la bouteille en cours."); friend = i; sound.play('tap'); renderFriends(); label(); }, COLORS[(i + 1) % COLORS.length][1]);
+    b.setAttribute('aria-pressed', i === friend); return b;
   });
-  const add = make('button', 'add'); add.type = 'button'; add.append(make('i', '', '+'), make('span', '', 'Ajouter'));
-  add.onclick = () => { $('friendName').value = ''; $('friendDlg').returnValue = ''; $('friendDlg').showModal(); };
-  $('friends').replaceChildren(...list, add);
+  const asks = requests.map(who => chip('ask', '?', `Accepter ${who.pseudo}`, () => {
+    $('askText').textContent = `${who.pseudo} veut être ton ami.`; $('askDlg').returnValue = ''; asking = who; $('askDlg').showModal();
+  }));
+  const add = chip('add', '+', 'Ajouter un ami', () => { $('friendName').value = ''; $('friendDlg').returnValue = ''; $('friendDlg').showModal(); });
+  $('friends').replaceChildren(...asks, ...list, add);
 }
+let asking = null;
 // les bouteilles d'amis qui flottent : un bouton posé sur chacune
 function renderAfloat() {
   $('afloat').replaceChildren(...afloat().slice(0, 3).map((w, i) => {
     const b = make('button', ''); b.style.left = `${SPOTS[i][0] * 100}%`; b.style.top = `calc(var(--h) * ${SPOTS[i][1]})`;
     b.append(make('span', '', w.seen ? w.friend : `${w.friend} · nouveau`));
-    b.onclick = () => { if (state !== 'rest') return; w.seen = true; save(); renderJournal(); openLetter(w.i, w); };
+    b.onclick = () => { if (state === 'aim' || state === 'throw') return; markSeen(w); openLetter(w.i, w); }; // lisible même pendant qu'une bouteille vogue
     return b;
   }));
 }
@@ -1930,6 +1976,173 @@ function drawCove(now, t, dt, el, p) {
     ellipse(x, y, 4.5, 6, ['#FFE8B0', '#F0906A', '#FFFFFF'][i % 3]);
   }
 }
+
+/* ---------- le serveur : comptes, amis et bouteilles (Supabase) ---------- */
+// la clé « publishable » est faite pour être publique : ce sont les règles de la base qui protègent les données
+const API = 'https://lzankpmklgoxiqjtpruz.supabase.co', KEY = 'sb_publishable_WOy35fy_PR2UnOmztr704g_FUEw7v2e';
+// ce qui appartient à un compte sur ce téléphone (journal, établi, profil)
+const DATA = ['kymea-recus', 'kymea-atelier', 'kymea-profil', 'kymea-jetees', 'kymea-muet'];
+const readJSON = (key, other) => { try { return JSON.parse(localStorage.getItem(key)) ?? other; } catch { return other; } };
+const writeJSON = (key, value) => { try { localStorage.setItem(key, JSON.stringify(value)); } catch {} };
+let session = readJSON('kymea-session', null);
+
+async function call(path, { method = 'GET', body, token, prefer } = {}) {
+  const headers = { apikey: KEY };
+  if (body) headers['Content-Type'] = 'application/json';
+  if (token) headers.Authorization = `Bearer ${token}`;
+  if (prefer) headers.Prefer = prefer;
+  const res = await fetch(API + path, { method, headers, body: body && JSON.stringify(body), signal: AbortSignal.timeout(12000), referrerPolicy: 'no-referrer' });
+  const data = await res.json().catch(() => null);
+  if (!res.ok) throw Object.assign(new Error(data?.msg || data?.message || data?.error_description || res.status), { status: res.status, code: data?.error_code || data?.code });
+  return data;
+}
+const keepSession = s => {
+  session = { access: s.access_token, refresh: s.refresh_token, until: Date.now() + s.expires_in * 1000, id: s.user.id, email: s.user.email, pseudo: s.user.user_metadata?.pseudo || s.user.email.split('@')[0] };
+  writeJSON('kymea-session', session);
+};
+let renewing = null;
+async function token() {
+  if (!session) throw new Error('déconnecté');
+  if (Date.now() > session.until - 60000) {
+    renewing ||= call('/auth/v1/token?grant_type=refresh_token', { method: 'POST', body: { refresh_token: session.refresh } })
+      .then(keepSession)
+      .catch(e => { if (e.status === 400 || e.status === 401 || e.status === 403) signedOut(); throw e; })
+      .finally(() => renewing = null);
+    await renewing;
+  }
+  return session.access;
+}
+const rest = async (path, options = {}) => call(`/rest/v1/${path}`, { ...options, token: await token() });
+
+// les amis, les demandes reçues et les bouteilles qui me sont arrivées
+let friends = [], requests = [], friend = 0, syncing = false;
+async function sync() {
+  if (!session || syncing || document.hidden) return;
+  syncing = true;
+  try {
+    const me = session.id;
+    const [links, people, bottles] = await Promise.all([
+      rest('friendships?select=requester,addressee,status'),
+      rest('profiles?select=id,pseudo'),
+      rest(`bottles?select=id,sender,body,kind,arrives_at,opened_at&recipient=eq.${me}&order=arrives_at.desc&limit=50`)
+    ]);
+    if (!session || session.id !== me) return;
+    const name = id => people.find(p => p.id === id)?.pseudo || 'un ami';
+    const chosen = friends[friend]?.id;
+    friends = links.filter(l => l.status === 'accepted').map(l => { const id = l.requester === me ? l.addressee : l.requester; return { id, pseudo: name(id) }; }).sort((a, b) => a.pseudo.localeCompare(b.pseudo));
+    requests = links.filter(l => l.status === 'pending' && l.addressee === me).map(l => ({ id: l.requester, pseudo: name(l.requester) }));
+    friend = Math.max(0, friends.findIndex(f => f.id === chosen));
+    const gone = readJSON('kymea-jetees', []);
+    const fresh = bottles.filter(b => !gone.includes(b.id) && !received.some(w => w.remote === b.id));
+    fresh.forEach(b => { received.unshift({ remote: b.id, friend: name(b.sender), text: b.body, at: Date.parse(b.arrives_at), seen: !!b.opened_at, kind: KINDS[b.kind] ? b.kind : 'verre', bottle: true }); shop.got++; });
+    if (fresh.length) { save(); keepShop(); sound.play('wash'); toast(`${name(fresh[0].sender)} t'a envoyé une bouteille.`); }
+    if (view === 'cove') renderFriends();
+    renderJournal(); label();
+  } catch {} // hors ligne : on réessaiera
+  finally { syncing = false; }
+}
+setInterval(sync, 20000);
+document.addEventListener('visibilitychange', sync);
+
+// une bouteille brisée ou gardée quitte aussi le serveur
+function forget(id) {
+  writeJSON('kymea-jetees', [...readJSON('kymea-jetees', []), id].slice(-300));
+  rest(`bottles?id=eq.${id}`, { method: 'DELETE' }).catch(() => {});
+}
+
+async function askFriend(pseudo) {
+  try {
+    const [found] = await rest('rpc/find_pseudo', { method: 'POST', body: { p: pseudo } });
+    if (!found) return toast(`Personne ne s'appelle « ${pseudo} ».`);
+    if (found.id === session.id) return toast("C'est ton propre pseudo.");
+    if (friends.some(f => f.id === found.id)) return toast(`${found.pseudo} est déjà ton ami.`);
+    if (requests.some(f => f.id === found.id)) await answerFriend(found, true);
+    else { await rest('friendships', { method: 'POST', body: { addressee: found.id }, prefer: 'return=minimal' }); toast(`Demande envoyée à ${found.pseudo}.`); }
+  } catch (e) { toast(e.code === '23505' ? 'La demande est déjà envoyée.' : 'Demande impossible pour le moment.'); }
+}
+async function answerFriend(who, yes) {
+  try {
+    const where = `friendships?requester=eq.${who.id}&addressee=eq.${session.id}`;
+    await rest(where, yes ? { method: 'PATCH', body: { status: 'accepted' }, prefer: 'return=minimal' } : { method: 'DELETE' });
+    toast(yes ? `${who.pseudo} est maintenant ton ami.` : 'Demande refusée.');
+    await sync();
+  } catch { toast('Réponse impossible pour le moment.'); }
+}
+
+/* ---------- connexion ---------- */
+let creating = false;
+const el = id => document.getElementById(id);
+const authSay = text => el('authError').textContent = text;
+function authMode(up) {
+  creating = up;
+  el('tabUp').setAttribute('aria-pressed', up); el('tabIn').setAttribute('aria-pressed', !up);
+  ['pseudo', 'pseudoLabel', 'pass2', 'pass2Label'].forEach(id => el(id).hidden = !up);
+  el('pass').autocomplete = up ? 'new-password' : 'current-password';
+  el('authGo').textContent = up ? 'Créer mon compte' : 'Me connecter';
+  authSay('');
+}
+function setAuth(open) { document.body.dataset.auth = open ? 'out' : 'in'; el('gate').hidden = !open; }
+// l'établi et le journal suivent le compte : on range ceux du précédent avant de sortir les siens
+function claimData() {
+  const owner = localStorage.getItem('kymea-proprietaire');
+  if (owner === session.id) return false;
+  localStorage.setItem('kymea-proprietaire', session.id);
+  if (!owner) return false; // le tout premier compte reprend ce qui était déjà là
+  const boxes = readJSON('kymea-comptes', {});
+  boxes[owner] = { data: Object.fromEntries(DATA.map(k => [k, localStorage.getItem(k)]).filter(([, v]) => v !== null)) };
+  const mine = boxes[session.id]?.data || { 'kymea-profil': JSON.stringify({ name: session.pseudo }) };
+  delete boxes[session.id];
+  writeJSON('kymea-comptes', boxes);
+  DATA.forEach(k => localStorage.removeItem(k));
+  Object.entries(mine).forEach(([k, v]) => localStorage.setItem(k, v));
+  return true;
+}
+function enter() {
+  if (claimData()) return location.reload();
+  if (!profile.name) { profile.name = el('first').value = el('name').value = session.pseudo; keepProfile(); renderProfile(); }
+  el('who').textContent = `Connecté : ${session.pseudo} · ${session.email}`;
+  setAuth(false);
+  sync();
+}
+function openGate() {
+  if (session) return enter();
+  authMode(false);
+  setAuth(true);
+}
+const PROBLEMS = { invalid_credentials: 'E-mail ou mot de passe incorrect.', user_already_exists: 'Cet e-mail a déjà un compte.', email_not_confirmed: "Confirme d'abord ton e-mail (regarde ta boîte de réception).",
+  weak_password: 'Choisis un mot de passe plus solide.', over_request_rate_limit: "Trop d'essais : patiente un instant.", over_email_send_rate_limit: "Trop d'e-mails envoyés : réessaie plus tard.", email_address_invalid: "Cette adresse e-mail n'est pas acceptée." };
+async function submitAuth(event) {
+  event.preventDefault();
+  const email = el('email').value.trim(), password = el('pass').value, pseudo = el('pseudo').value.trim();
+  if (creating && (pseudo.length < 2 || pseudo.length > 20)) return authSay('Choisis un pseudo de 2 à 20 caractères.');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return authSay('Écris une adresse e-mail valide.');
+  if (password.length < (creating ? 8 : 1)) return authSay(creating ? 'Le mot de passe doit faire au moins 8 caractères.' : 'Écris ton mot de passe.');
+  if (creating && password !== el('pass2').value) return authSay('Les deux mots de passe sont différents.');
+  el('authGo').disabled = true; authSay('');
+  try {
+    if (creating && !await call('/rest/v1/rpc/pseudo_free', { method: 'POST', body: { p: pseudo } })) return authSay('Ce pseudo est déjà pris.');
+    const answer = await call(creating ? '/auth/v1/signup' : '/auth/v1/token?grant_type=password',
+      { method: 'POST', body: creating ? { email, password, data: { pseudo } } : { email, password } });
+    el('pass').value = el('pass2').value = '';
+    if (!answer.access_token) { authMode(false); return authSay("Compte créé. Clique sur le lien reçu par e-mail, puis connecte-toi."); }
+    keepSession(answer);
+    enter();
+  } catch (e) { authSay(PROBLEMS[e.code] || (e.status ? 'La demande a été refusée. Réessaie.' : 'Pas de connexion au serveur.')); }
+  finally { el('authGo').disabled = false; }
+}
+function signedOut() {
+  session = null; friends = []; requests = [];
+  try { localStorage.removeItem('kymea-session'); } catch {}
+  show('island'); authMode(false); setAuth(true);
+}
+function logout() {
+  if (session) call('/auth/v1/logout?scope=local', { method: 'POST', token: session.access }).catch(() => {});
+  signedOut();
+}
+el('tabIn').onclick = () => authMode(false);
+el('tabUp').onclick = () => authMode(true);
+el('authForm').addEventListener('submit', submitAuth);
+el('logout').onclick = logout;
 
 /* ---------- boucle ---------- */
 let last = performance.now(), clock = 0, chipText = '';
@@ -2098,7 +2311,8 @@ function openPaper() {
   if (!answering) pick();
   renderKinds();
   $('kinds').hidden = !!answering;
-  dest = view === 'cove' || answering?.entry?.friend ? (answering?.entry?.friend || friends[friend]) : null;
+  dest = answering?.entry?.friend || (view === 'cove' ? friends[friend]?.pseudo : null) || null;
+  $('dlgNote').textContent = dest ? `Seul ${dest} pourra le lire.` : "Page de test : rien n'est envoyé au large.";
   $('dlgTitle').textContent = answering ? `En réponse à ${answering.sign},` : dest ? `Pour ${dest},` : 'À toi qui trouveras ce mot,';
   sound.play('paper'); dlg.returnValue = ''; dlg.showModal(); msg.focus();
 }
@@ -2107,6 +2321,7 @@ nameInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!r
 function clearPaper() { msg.value = ''; msg.oninput(); }
 
 btn.onclick = () => {
+  if (view === 'cove' && state === 'rest' && !friends.length) { $('friendName').value = ''; $('friendDlg').returnValue = ''; return $('friendDlg').showModal(); }
   if (state === 'rest' && !total()) { show('bench'); return toast("Fabrique d'abord une bouteille."); }
   if (state === 'rest' && !shop.paper) { show('bench'); return toast('Il te faut du papier : recycle un mot.'); }
   if (state !== 'ready') return openPaper();
@@ -2120,7 +2335,7 @@ dlg.addEventListener('close', () => {
     cargo = reply.kind; shop.stock[cargo] = (shop.stock[cargo] || 0) + 1;
     takeAway(reply, false); keepShop(); renderShop(); show(reply.entry?.friend ? 'cove' : 'home');
   }
-  if (state === 'rest') setState('pack');
+  if (state === 'rest') { outbox = msg.value.trim(); setState('pack'); }
 });
 
 // prendre la bouteille et la lancer soi-même
@@ -2177,7 +2392,7 @@ const DAY = 864e5;
 let received = [{ i: 0, at: Date.now() - DAY, seen: false, kind: 'verre', bottle: true }, { i: 1, at: Date.now() - 3 * DAY, seen: true, bottle: false }];
 try {
   const saved = JSON.parse(localStorage.getItem('kymea-recus'));
-  if (Array.isArray(saved)) received = saved.filter(w => LETTERS[w.i]);
+  if (Array.isArray(saved)) received = saved.filter(w => w.friend ? w.text : LETTERS[w.i]);
 } catch {}
 const save = () => { try { localStorage.setItem('kymea-recus', JSON.stringify(received)); } catch {} };
 
@@ -2186,9 +2401,13 @@ const make = (tag, cls, txt) => Object.assign(document.createElement(tag), { cla
 const book = $('book');
 let page = 0;
 
+function markSeen(w) {
+  w.seen = true; save(); renderJournal();
+  if (w.remote) rest(`bottles?id=eq.${w.remote}`, { method: 'PATCH', body: { opened_at: new Date().toISOString() }, prefer: 'return=minimal' }).catch(() => {});
+}
 function renderJournal() {
   const waiting = received.filter(w => !w.friend && w.bottle !== false), kept = received.filter(w => w.bottle === false);
-  const unread = afloat().filter(w => !w.seen).length;
+  const unread = afloat().filter(w => !w.seen).length + requests.length;
   $('badge').textContent = unread; $('badge').hidden = !unread;
   $('spotCove').setAttribute('aria-label', unread ? `Crique, ${unread} mot(s) non lu(s)` : 'Crique');
   $('benchInfo').textContent = kept.length ? `${kept.length} mot${kept.length > 1 ? 's' : ''} gardé${kept.length > 1 ? 's' : ''}. Balaie pour tourner les pages.` : "Aucun mot gardé pour l'instant. Passe par la crique ou la plage.";
@@ -2202,7 +2421,7 @@ function renderJournal() {
     meta.append(make('span', '', `— ${sign}`), make('span', w.seen ? '' : 'new', w.seen ? 'Bouteille à traiter' : 'Nouveau'));
     const body = make('span', ''); body.append(make('span', 'excerpt', text), meta);
     card.innerHTML = ICON(...shape(w.kind || 'verre')); card.append(body); li.append(card);
-    card.onclick = () => { w.seen = true; save(); renderJournal(); openLetter(w.i, w); };
+    card.onclick = () => { markSeen(w); openLetter(w.i, w); };
     return li;
   }));
   // une page par mot gardé, le plus récent d'abord
@@ -2290,12 +2509,14 @@ function openLetter(i, entry) {
   $('replyInfo').textContent = 'Utilise 1 papier, sa bouteille repart';
   $('keepInfo').textContent = '1 à 4 verre, parfois un liège';
   $('recycleInfo').textContent = 'Le mot disparaît : 1 à 4 verre, 1 papier, parfois un liège';
+  $('letterNote').textContent = entry?.friend ? 'Une bouteille d\'un ami.' : "Mot d'exemple, écrit pour la démonstration.";
   sound.play('paper'); letter.returnValue = ''; letter.showModal();
 }
 foundButton.onclick = () => openLetter(found.letter, null);
 
 // la bouteille quitte la plage ou l'établi ; keepWord garde le mot sans elle
 function takeAway(o, keepWord) {
+  if (o.entry?.remote) forget(o.entry.remote);
   if (o.entry) {
     if (keepWord) Object.assign(o.entry, { bottle: false, keptAt: Date.now() }); else received = received.filter(w => w !== o.entry);
   } else {
@@ -2338,14 +2559,28 @@ const wait = sec => sec >= 60 ? `${Math.floor(sec / 60)} min ${String(sec % 60).
 const left = until => Math.max(0, Math.ceil((until - Date.now()) / 1000));
 
 function label() {
-  btn.textContent = state === 'ready' ? 'Lancer la bouteille' : !total() ? 'Fabriquer une bouteille' : view === 'cove' ? `Écrire à ${friends[friend]}` : 'Envoyer une bouteille à la mer';
+  btn.textContent = state === 'ready' ? 'Lancer la bouteille' : !total() ? 'Fabriquer une bouteille' : view === 'cove' ? (friends[friend] ? `Écrire à ${friends[friend].pseudo}` : 'Ajouter un ami') : 'Envoyer une bouteille à la mer';
+}
+// la bouteille pour un ami part vraiment ; si le serveur refuse, elle revient à l'établi avec son papier
+async function post(name, body, kind, arrives, voyage) {
+  try {
+    const to = friends.find(f => f.pseudo === name);
+    if (!to) throw new Error('plus ami');
+    await rest('bottles', { method: 'POST', body: { recipient: to.id, body, kind, arrives_at: new Date(arrives).toISOString() }, prefer: 'return=minimal' });
+  } catch {
+    shop.voyages = shop.voyages.filter(v => v !== voyage); shop.stock[kind] = (shop.stock[kind] || 0) + 1; shop.paper++; shop.sent--;
+    keepShop(); renderShop(); label(); msg.value = body; msg.oninput();
+    toast(`La bouteille pour ${name} n'est pas partie. Ton mot est resté sur la feuille.`);
+  }
 }
 function send() { // la bouteille quitte le stock et part en voyage
   shop.stock[cargo] = Math.max(0, (shop.stock[cargo] || 0) - 1);
   shop.paper = Math.max(0, shop.paper - 1); // la feuille du mot
   shop.sent++;
   const trip = dest ? Math.round(KINDS[cargo].trip / 2) : KINDS[cargo].trip; // un ami, c'est plus près que le large
-  shop.voyages.push({ kind: cargo, trip, friend: dest, back: Date.now() + trip * 1000 });
+  const voyage = { kind: cargo, trip, friend: dest, back: Date.now() + trip * 1000 };
+  shop.voyages.push(voyage);
+  if (dest) post(dest, outbox, cargo, voyage.back, voyage);
   keepShop(); renderShop();
 }
 
@@ -2459,18 +2694,17 @@ function tick() {
   const home = shop.voyages.filter(v => !left(v.back));
   if (home.length) {
     shop.voyages = shop.voyages.filter(v => left(v.back)); changed = true;
-    home.forEach(v => {
+    home.filter(v => !v.friend).forEach(v => {
       for (let n = 0; n < KINDS[v.kind].words; n++) {
-        const texts = v.friend ? FRIEND_WORDS : LETTERS;
-        const unused = texts.map((_, i) => i).filter(i => !received.some(w => w.i === i && w.friend === (v.friend || undefined)));
-        const i = unused.length ? unused[Math.floor(Math.random() * unused.length)] : Math.floor(Math.random() * texts.length);
-        received.unshift({ i, friend: v.friend || undefined, at: Date.now(), seen: false, kind: n ? 'fiole' : v.kind, bottle: true });
+        const unused = LETTERS.map((_, i) => i).filter(i => !received.some(w => !w.friend && w.i === i));
+        const i = unused.length ? unused[Math.floor(Math.random() * unused.length)] : Math.floor(Math.random() * LETTERS.length);
+        received.unshift({ i, at: Date.now(), seen: false, kind: n ? 'fiole' : v.kind, bottle: true });
         shop.got++;
       }
     });
     save(); renderJournal(); sound.play('wash');
     const v = home[0];
-    toast(home.length > 1 ? 'Des bouteilles sont arrivées.' : v.friend ? `${v.friend} t'a répondu : va voir à la crique.` : `Ta ${KINDS[v.kind].name.toLowerCase()} est revenue du large.`);
+    toast(home.length > 1 ? 'Des bouteilles sont arrivées.' : v.friend ? `Ta bouteille est arrivée chez ${v.friend}.` : `Ta ${KINDS[v.kind].name.toLowerCase()} est revenue du large.`);
   }
   if (changed) { keepShop(); label(); }
   if (changed || ((!bench.hidden || !sea.hidden) && (shop.craft || shop.voyages.length))) renderShop();
@@ -2482,7 +2716,7 @@ pick(); renderShop(); label();
 // ce que raconte l'île à son arrivée
 function news() {
   const mate = afloat().find(w => !w.seen), back = received.filter(w => !w.friend && w.bottle !== false && !w.seen).length, shore = found.phase === 'beach';
-  const text = mate ? `${mate.friend} t'a envoyé une bouteille à la crique.` : shore ? "Une bouteille t'attend sur la plage." : back ? 'Une bouteille est revenue du large.' : shop.voyages.length ? 'Ta bouteille vogue.' : 'La mer est calme. Confie-lui un mot.';
+  const text = requests.length ? `${requests[0].pseudo} veut être ton ami : passe à la crique.` : mate ? `${mate.friend} t'a envoyé une bouteille à la crique.` : shore ? "Une bouteille t'attend sur la plage." : back ? 'Une bouteille est revenue du large.' : shop.voyages.length ? 'Ta bouteille vogue.' : 'La mer est calme. Confie-lui un mot.';
   if ($('news').textContent !== text) $('news').textContent = text;
   $('seaBadge').textContent = (shore ? 1 : 0) + back; $('seaBadge').hidden = !(shore || back);
 }
@@ -2512,16 +2746,16 @@ function show(next) {
   if (view === 'journal') { page = 0; renderJournal(); }
   if (view === 'inbox') { $('inbox').scrollTop = 0; renderJournal(); }
   if (place(view)) { renderFriends(); renderJournal(); label(); }
+  if (view === 'cove' || view === 'island') sync();
   if (view === 'sea') renderSea();
   if (view === 'me') { me.scrollTop = 0; $('sent').textContent = shop.sent; $('got').textContent = shop.got; $('sizes').textContent = `Affichage ${W}×${H} · vue ${innerHeight} · écran ${screen.height}`; }
 }
 $('returned').onclick = () => show('inbox');
 $('friendDlg').addEventListener('close', () => {
   const name = $('friendName').value.trim();
-  if ($('friendDlg').returnValue !== 'go' || !name) return;
-  if (!friends.includes(name)) friends.push(name);
-  friend = friends.indexOf(name); keepFriends(); renderFriends(); label();
+  if ($('friendDlg').returnValue === 'go' && name) askFriend(name);
 });
+$('askDlg').addEventListener('close', () => { const yes = $('askDlg').returnValue; if (asking && (yes === 'yes' || yes === 'no')) answerFriend(asking, yes === 'yes'); });
 $('tabIsle').onclick = () => show('island');
 $('tabLight').onclick = () => show('sea');
 $('lampSea').onclick = () => show('sea');
@@ -2593,12 +2827,10 @@ first.value = nameInput.value = profile.name;
 first.oninput = () => { profile.name = nameInput.value = first.value; keepProfile(); renderProfile(); };
 first.onkeydown = e => { if (e.key === 'Enter') first.blur(); };
 renderProfile();
-try {
-  if (!localStorage.getItem('kymea-crique')) { received.unshift({ i: 0, friend: 'Lou', at: Date.now(), seen: false, kind: 'verre', bottle: true }); save(); localStorage.setItem('kymea-crique', '1'); }
-} catch {}
 setFound('beach'); // à l'ouverture, une bouteille attend déjà sur la plage
 renderJournal();
 show('island');
+openGate();
 addEventListener('resize', layIsle);
 sound.unlock(); // démarre tout de suite là où le téléphone le permet, sinon au premier toucher
 locate(true); // la météo d'ici, si la position est autorisée
