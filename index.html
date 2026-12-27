@@ -882,8 +882,8 @@ function palm(x, y, s, p, t) {
 }
 
 const HORIZONS = {
-  fjord(p, hy, t, night) {
-    aurora(hy, t, night * Math.max(0, 1 - wx.cloud * .7 - wx.fog * .6));
+  fjord(p, hy, t, night, bare) { // bare : sans les aurores, peintes à part en plein ciel
+    if (!bare) aurora(hy, t, night * Math.max(0, 1 - wx.cloud * .7 - wx.fog * .6));
     const h = Math.min(H * .12, 130), snow = rgb(mix(p.lit, p.skyLow, .2)), far = rgb(mix(p.rock, p.skyLow, .42));
     // chaînes lointaines, puis les deux parois qui encadrent le bras de mer
     poly([[W * .18, hy + 2], [W * .36, hy - h * .5], [W * .46, hy - h * .28], [W * .58, hy - h * .62], [W * .82, hy + 2]], far);
@@ -2011,54 +2011,64 @@ function renderAfloat() {
   }));
 }
 
+// la crique a les couleurs et le paysage du décor choisi pour la mer
 function drawCove(now, t, dt, el, p) {
   const hy = H * .29, night = clamp((-el + 1) / 9, 0, 1), dusk = clamp(1 - Math.abs(el - 2) / 9, 0, 1);
   const grey = clamp((wx.cloud - .35) * .9 + wx.rain * .35 + wx.fog * .2, 0, 1);
   const wind = live?.wind != null ? clamp(live.wind / 40, 0, 1) : .25 + wx.rain * .4;
+  const scene = SCENES[profile.scene] ? profile.scene : 'cote';
+  const light = clamp((p.skyLow[0] * .3 + p.skyLow[1] * .59 + p.skyLow[2] * .11) / 185, .34, 1);
+  const lit = c => rgb(c.map(v => v * light)); // les objets posés là s'assombrissent avec le ciel
   let gr = g.createLinearGradient(0, 0, 0, hy);
-  gr.addColorStop(0, '#1458E0'); gr.addColorStop(1, '#7CC4FF'); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
-  if (dusk > 0) { gr = g.createLinearGradient(0, 0, 0, hy); gr.addColorStop(0, 'rgba(120,70,190,0)'); gr.addColorStop(1, `rgba(255,140,100,${.85 * dusk})`); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2); }
-  ellipse(W * .62, hy * .66, 22 * Math.max(.8, S), 22 * Math.max(.8, S), night > .5 ? 'rgba(235,240,255,.9)' : `rgba(255,233,190,${1 - grey * .7})`);
-  clouds.slice(0, Math.round(1 + wx.cloud * 8)).forEach(([x, y, s, v]) => cloud(((x * W + t * v * (4 + wind * 24)) % (W + 240)) - 120, 30 + y * hy * .6, s * .8, `rgba(228,244,255,${.35 + wx.cloud * .25})`));
+  gr.addColorStop(0, rgb(p.skyTop)); gr.addColorStop(.5, rgb(p.skyMid)); gr.addColorStop(1, rgb(p.skyLow));
+  g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
+  if (night > 0) stars.forEach(([x, y, r, ph]) => ellipse(W * x, y * hy * .8, r * .8, r * .8, `rgba(255,250,235,${night * (1 - grey) * (.55 + .45 * Math.sin(t * 1.5 + ph))})`));
+  if (scene === 'fjord') aurora(hy, t, night * Math.max(0, 1 - wx.cloud * .7 - wx.fog * .6));
+  ellipse(W * .62, hy * .68, 20 * Math.max(.8, S), 20 * Math.max(.8, S), night > .5 ? 'rgba(235,240,255,.9)' : `rgba(255,233,190,${1 - grey * .7})`);
+  clouds.slice(0, Math.round(1 + wx.cloud * 8)).forEach(([x, y, s, v]) => cloud(((x * W + t * v * (4 + wind * 24)) % (W + 240)) - 120, 30 + y * hy * .6, s * .8, rgb(p.foam, .28 + wx.cloud * .25)));
 
-  // l'eau, abritée : turquoise et calme
+  // le paysage du large, resserré pour tenir dans la passe
+  g.save(); g.translate(W / 2, hy); g.scale(.66, .66); g.translate(-W / 2, -hy);
+  HORIZONS[scene](p, hy, t, night, true);
+  g.restore();
+
+  // l'eau, abritée et calme
   gr = g.createLinearGradient(0, hy, 0, H);
-  gr.addColorStop(0, '#3C7CFA'); gr.addColorStop(.3, '#2FA5D8'); gr.addColorStop(.75, '#53D3C4'); gr.addColorStop(1, '#2F9E7A');
+  gr.addColorStop(0, rgb(p.seaFar)); gr.addColorStop(.45, rgb(p.seaNear)); gr.addColorStop(1, rgb(mix(p.seaNear, p.seaFar, .55)));
   g.fillStyle = gr; g.fillRect(0, hy, W, H - hy);
   for (let i = 0; i < 22; i++) {
     const q = (i * .618 + .11) % 1, y = hy + 10 + q * H * .42, x = W * (.18 + ((i * .283) % 1) * .64) + Math.sin(t * .5 + i) * (8 + wind * 20);
-    waveDash(x, y, 6 + q * 24, `rgba(228,244,255,${.18 + .22 * (.5 + .5 * Math.sin(t * 1.4 + i * 2))})`);
+    waveDash(x, y, 6 + q * 24, rgb(p.foam, .18 + .22 * (.5 + .5 * Math.sin(t * 1.4 + i * 2))));
   }
-  // le petit phare de ton île, aperçu par la passe
-  const lx = W * .42;
-  ellipse(lx, hy + 1, 26, 6, '#7A3B4E'); poly([[lx - 5, hy - 2], [lx - 3, hy - 26], [lx + 3, hy - 26], [lx + 5, hy - 2]], '#FFFFFF');
-  g.fillStyle = '#E0714F'; g.fillRect(lx - 4, hy - 17, 8, 5); poly([[lx - 5, hy - 29], [lx, hy - 36], [lx + 5, hy - 29]], '#E0714F'); g.fillStyle = '#FFE8B0'; g.fillRect(lx - 3, hy - 29, 6, 4);
+  if (scene === 'banquise') icebergs(p, t);
 
   // les deux bras de falaise qui ferment la crique
-  const low = H * .6;
+  const low = H * .6, rock = rgb(p.rock), face = rgb(mix(p.rock, p.lit, .5)), crest = rgb(p.lit);
   [-1, 1].forEach(side => {
     const X = f => side < 0 ? W * f : W * (1 - f), top = side < 0 ? H * .135 : H * .175;
     const shape = (pts, c) => { g.beginPath(); g.moveTo(X(pts[0][0]), pts[0][1]); for (let i = 1; i < pts.length; i += 2) g.quadraticCurveTo(X(pts[i][0]), pts[i][1], X(pts[i + 1][0]), pts[i + 1][1]); g.closePath(); g.fillStyle = c; g.fill(); };
-    ellipse(X(.04), low, W * .3, 13, 'rgba(228,244,255,.55)');
-    shape([[-.05, top], [.1, top - 12], [.16, top + 40], [.2, hy - 10], [.27, hy + 30], [.3, H * .45], [.27, low], [.1, low + 14], [-.05, low]], '#7A3B4E');
-    shape([[-.05, top], [.1, top - 12], [.16, top + 40], [.1, top + 46], [-.05, top + 30]], '#FFC790');
-    shape([[-.05, top + 70], [.09, top + 60], [.13, hy + 40], [.17, H * .46], [.2, low], [.1, low + 10], [.06, H * .44], [.02, H * .34], [-.05, H * .33]], '#F0906A');
-    // pins et buissons au sommet
+    ellipse(X(.04), low, W * .3, 13, rgb(p.foam, .5));
+    shape([[-.05, top], [.1, top - 12], [.16, top + 40], [.2, hy - 10], [.27, hy + 30], [.3, H * .45], [.27, low], [.1, low + 14], [-.05, low]], rock);
+    shape([[-.05, top], [.1, top - 12], [.16, top + 40], [.1, top + 46], [-.05, top + 30]], crest);
+    shape([[-.05, top + 70], [.09, top + 60], [.13, hy + 40], [.17, H * .46], [.2, low], [.1, low + 10], [.06, H * .44], [.02, H * .34], [-.05, H * .33]], face);
+    // au sommet : palmiers au lagon, glaçons sur la banquise, sapins ailleurs
     [[.04, 0, 1], [.11, 22, .75]].forEach(([f, dy, s], i) => {
       const x = X(f) + Math.sin(t * 1.3 + i + side) * wind * 3, y = top + dy;
-      g.fillStyle = '#7A3B4E'; g.fillRect(X(f) - 2, y - 14 * s, 4, 18 * s);
-      [0, 1, 2].forEach(k => poly([[x - (17 - k * 4) * s, y - (10 + k * 13) * s], [x, y - (34 + k * 13) * s], [x + (17 - k * 4) * s, y - (10 + k * 13) * s]], k % 2 ? '#1F7A66' : '#155E52'));
+      if (scene === 'tropiques') return palm(X(f), y + 4, s * Math.max(.8, S), p, t + i);
+      if (scene === 'banquise') return poly([[x - 15 * s, y], [x - 5 * s, y - 36 * s], [x + 2 * s, y - 18 * s], [x + 8 * s, y - 28 * s], [x + 17 * s, y]], rgb(mix(p.lit, p.leaf, i ? .35 : .1)));
+      g.fillStyle = rock; g.fillRect(X(f) - 2, y - 14 * s, 4, 18 * s);
+      [0, 1, 2].forEach(k => poly([[x - (17 - k * 4) * s, y - (10 + k * 13) * s], [x, y - (34 + k * 13) * s], [x + (17 - k * 4) * s, y - (10 + k * 13) * s]], rgb(mix(p.leaf, p.rock, k % 2 ? .1 : .4))));
     });
-    [[.02, 6], [.14, 34], [.19, 62]].forEach(([f, dy]) => ellipse(X(f), top + dy, 17, 9, '#2F9E7A'));
+    [[.02, 6], [.14, 34], [.19, 62]].forEach(([f, dy]) => ellipse(X(f), top + dy, 17, 9, rgb(scene === 'banquise' ? p.lit : p.leaf)));
     // rochers au ras de l'eau
-    ellipse(X(.24), low + 2, 24, 12, '#9C4F3C'); ellipse(X(.3), low + 7, 13, 8, '#7A3B4E');
+    ellipse(X(.24), low + 2, 24, 12, face); ellipse(X(.3), low + 7, 13, 8, rock);
   });
 
   // une barque amarrée qui tangue
   g.save(); g.translate(W * .8, H * .625 + Math.sin(t * 1.3) * 3); g.rotate(Math.sin(t * .9) * .05);
-  ellipse(0, 13, 46, 6, 'rgba(228,244,255,.55)');
-  g.beginPath(); g.moveTo(-42, -4); g.quadraticCurveTo(0, 30, 44, -7); g.closePath(); g.fillStyle = '#E0714F'; g.fill();
-  g.fillStyle = '#FFFFFF'; g.fillRect(-40, -6, 82, 5); g.fillStyle = '#7A3B4E'; g.fillRect(-6, -10, 16, 4);
+  ellipse(0, 13, 46, 6, rgb(p.foam, .5));
+  g.beginPath(); g.moveTo(-42, -4); g.quadraticCurveTo(0, 30, 44, -7); g.closePath(); g.fillStyle = lit([224, 113, 79]); g.fill();
+  g.fillStyle = lit([255, 255, 255]); g.fillRect(-40, -6, 82, 5); g.fillStyle = lit([122, 59, 78]); g.fillRect(-6, -10, 16, 4);
   g.restore();
 
   // les bouteilles des amis
@@ -2068,21 +2078,16 @@ function drawCove(now, t, dt, el, p) {
     seaBottle(x, y, 1.15, -.18 + Math.sin(t * 1.6 + i) * .1);
   });
 
-  // le ponton, d'où l'on lance
+  // le ponton, d'où l'on lance : un bois qui prend un peu la teinte du décor
   const top = H * .655, a = Math.min(W * .34, 190), b = Math.min(W * .52, 300), m = W / 2;
-  [-1, 1].forEach(side => [[a - 8, top], [b - 26, H * .8]].forEach(([dx, y]) => { g.fillStyle = '#7A3B4E'; g.fillRect(m + side * dx - 6, y - 6, 12, 44); ellipse(m + side * dx, y + 38, 14, 4, 'rgba(228,244,255,.6)'); }));
-  poly([[m - a, top], [m + a, top], [m + b, H], [m - b, H]], '#E89A62');
-  g.strokeStyle = '#9C4F3C'; g.lineWidth = 2;
+  const wood = mix([232, 154, 98], p.sandDark.map(v => v / light), .3);
+  [-1, 1].forEach(side => [[a - 8, top], [b - 26, H * .8]].forEach(([dx, y]) => { g.fillStyle = lit(mix(wood, [90, 40, 60], .6)); g.fillRect(m + side * dx - 6, y - 6, 12, 44); ellipse(m + side * dx, y + 38, 14, 4, rgb(p.foam, .55)); }));
+  poly([[m - a, top], [m + a, top], [m + b, H], [m - b, H]], lit(wood));
+  g.strokeStyle = lit(mix(wood, [90, 40, 40], .45)); g.lineWidth = 2;
   for (let i = 1; i < 9; i++) { const q = (i / 9) ** 1.25, y = lerp(top, H, q), w = lerp(a, b, q); g.beginPath(); g.moveTo(m - w, y); g.lineTo(m + w, y); g.stroke(); }
-  poly([[m - a, top], [m + a, top], [m + a + 3, top + 7], [m - a - 3, top + 7]], '#FFC790');
+  poly([[m - a, top], [m + a, top], [m + a + 3, top + 7], [m - a - 3, top + 7]], lit(mix(wood, [255, 230, 200], .5)));
 
-  // la lumière de l'heure et du ciel, puis la guirlande de lanternes
-  g.save(); g.globalCompositeOperation = 'multiply';
-  if (dusk > 0) { g.fillStyle = rgb(mix([255,255,255], [255,196,170], dusk * .7)); g.fillRect(0, 0, W, H); }
-  if (night > 0) { g.fillStyle = rgb(mix([255,255,255], [92,112,188], night * .9)); g.fillRect(0, 0, W, H); }
-  g.restore();
-  if (grey > 0) { g.fillStyle = `rgba(90,108,140,${grey * .28 * (1 - night * .6)})`; g.fillRect(0, 0, W, H); }
-  if (night > 0) stars.forEach(([x, y, r, ph]) => ellipse(W * (.15 + x * .7), y * hy * .8, r * .8, r * .8, `rgba(255,250,235,${night * (1 - grey) * (.55 + .45 * Math.sin(t * 1.5 + ph))})`));
+  // la guirlande de lanternes
   const y0 = H * .555, sag = H * .045;
   const pole = side => m + side * (a + 6);
   [-1, 1].forEach(side => { g.fillStyle = '#7A3B4E'; g.fillRect(pole(side) - 3, y0 - 4, 6, top - y0 + 14); });
@@ -2483,7 +2488,7 @@ function frame(now) {
   const done = () => finish(dt, t, h, el, times, kind);
   stepFound(now);
   if (view === 'island') { drawIsland(now, t, el, kind); return done(); }
-  if (view === 'cove') { drawCove(now, t, dt, el, p); drawBottle(now, p, H * .29); weatherFall(t); return done(); }
+  if (view === 'cove') { tintScene(p, SCENES[profile.scene] ? profile.scene : 'cote'); drawCove(now, t, dt, el, p); drawBottle(now, p, H * .29); weatherFall(t); return done(); }
 
   const hy = H * .29;
   const scene = SCENES[profile.scene] ? profile.scene : 'cote';
