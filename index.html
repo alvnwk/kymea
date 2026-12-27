@@ -1028,6 +1028,7 @@ const btn = document.getElementById('send');
 const sound = (() => {
   let ctx, master, noise, sea, deep, rain, nextGull = 0;
   let muted = false;
+  const voices = {}; // les cris de lancer enregistrés, par voix
   try { muted = localStorage.getItem('kymea-muet') === '1'; } catch {}
 
   const node = (type, props) => { const n = ctx[type](); Object.entries(props).forEach(([k, v]) => n[k].value !== undefined ? n[k].value = v : n[k] = v); return n; };
@@ -1054,6 +1055,8 @@ const sound = (() => {
       for (let i = 0; i < d.length; i++) { last = last * .94 + (Math.random() * 2 - 1) * .24; d[i] = last + (Math.random() * 2 - 1) * .12; }
       sea = loop('lowpass', 600); deep = loop('lowpass', 180); rain = loop('highpass', 2200);
       nextGull = ctx.currentTime + 6;
+      ['femme', 'homme'].forEach(v => fetch(`sons/lancer-${v}.mp3`).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+        .then(data => ctx.decodeAudioData(data)).then(buffer => voices[v] = buffer).catch(() => {}));
     }
     if (ctx.state !== 'running' && !document.hidden) ctx.resume();
   }
@@ -1075,8 +1078,14 @@ const sound = (() => {
     chain(src, f, a, master); src.start(at, Math.random() * 3); src.stop(at + dur + .02);
   }
 
-  // petit cri d'effort : une voix fabriquée (vibration des cordes + résonances de la bouche) et un souffle
+  // le cri d'effort du lancer : l'enregistrement de la voix choisie ; tant qu'il n'est pas chargé, une voix fabriquée
   function effort(t) {
+    const buffer = voices[profile.voice];
+    if (buffer) {
+      const src = ctx.createBufferSource(); src.buffer = buffer;
+      chain(src, node('createGain', { gain: profile.voice === 'femme' ? 3 : 1.5 }), master); // les deux au même niveau
+      return src.start(t);
+    }
     const high = profile.voice === 'femme', f0 = high ? 235 : 112, k = high ? 1.18 : 1, dur = .34;
     const o = node('createOscillator', { type: 'sawtooth' }), out = node('createGain', { gain: 0 });
     o.frequency.setValueAtTime(f0 * .92, t); o.frequency.linearRampToValueAtTime(f0 * 1.28, t + .09);

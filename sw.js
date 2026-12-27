@@ -1,6 +1,6 @@
 // Toujours la version en ligne ; la copie gardée ne sert que hors connexion.
 const CACHE = 'kymea-v1';
-const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const FILES = ['./', 'index.html', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png', 'sons/lancer-femme.mp3', 'sons/lancer-homme.mp3'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
