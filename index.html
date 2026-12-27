@@ -65,7 +65,7 @@
   canvas#sky[hidden] { display: none; }
   #birdDlg label { display: block; margin: 10px 2px 4px; font-size: 13px; font-weight: 700; }
   #birdDlg :is(input, select, textarea) { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 12px; border: 2px solid #cfdcf7; background: #fff; color: #14235c; font: 500 16px var(--font); }
-  #birdInfo { margin: 10px 2px 2px; font-size: 14px; }
+  #birdInfo { margin: 10px 2px 2px; font-size: 14px; font-weight: 600; }
   body[data-auth="out"] #perch { display: none; }
 
   /* connexion et création de compte */
@@ -3123,16 +3123,23 @@ function openBird() {
   $('birdTo').replaceChildren(...friends.map(f => new Option(f.pseudo, f.id)));
   $('birdDlg').returnValue = ''; $('birdDlg').showModal();
 }
-async function sendBird(to, body) {
+// la fenêtre ne se ferme qu'une fois le mot parti : sinon elle dit pourquoi, et le mot reste là
+async function sendBird() {
+  const to = $('birdTo').value, body = $('birdText').value.trim(), go = $('birdGo'), say = text => $('birdInfo').textContent = text;
+  if (!body) return say('Écris ton mot avant de le confier.');
+  go.disabled = true; go.textContent = 'Il prend ton mot…';
   try {
     const arrives = Date.now() + (8 + Math.random() * 4) * 60000;
     await rest('bottles', { method: 'POST', body: { recipient: to, body, kind: 'oiseau', arrives_at: new Date(arrives).toISOString() }, prefer: 'return=minimal' });
     writeJSON('kymea-oiseau', { ...birdState(), back: arrives, until: Date.now() + (3 + Math.random() * 2) * 36e5 });
     $('birdText').value = '';
-    sound.play('paper'); flyBird(false);
+    $('birdDlg').close(); sound.play('paper'); flyBird(false);
   } catch (e) {
-    toast(e.code === '23514' ? "Le serveur ne connaît pas encore les oiseaux. Ton mot est resté là." : "L'oiseau n'a pas pu partir. Ton mot est resté là.");
-  }
+    if (!session) return $('birdDlg').close();
+    say(e.code === '23514' ? "L'oiseau n'est pas encore autorisé sur le serveur (réglage oiseau.sql à exécuter). Ton mot est resté là."
+      : e.status ? `Le serveur a refusé l'envoi (${e.code || e.status}). Ton mot est resté là.` : 'Pas de connexion au serveur. Ton mot est resté là.');
+    $('birdInfo').scrollIntoView({ block: 'nearest' });
+  } finally { go.disabled = false; go.textContent = 'Confier le mot'; }
 }
 // un oiseau ami se pose : son mot va directement dans le journal
 function welcomeBird(entry) {
@@ -3144,12 +3151,7 @@ function welcomeBird(entry) {
 $('perch').onclick = () => { sound.play('tap'); openBird(); };
 $('birdName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } }); // Entrée ne doit pas fermer la fenêtre
 $('birdName').onchange = () => { const name = $('birdName').value.trim(); if (name) writeJSON('kymea-oiseau', { ...birdState(), name }); };
-$('birdDlg').addEventListener('close', () => {
-  const body = $('birdText').value.trim();
-  if ($('birdDlg').returnValue !== 'go') return;
-  if (!body) return toast('Écris ton mot avant de le confier.');
-  sendBird($('birdTo').value, body);
-});
+$('birdGo').addEventListener('click', e => { e.preventDefault(); sendBird(); });
 setInterval(() => { if (!$('perch').hidden && !document.hidden) drawPerch(performance.now()); }, 66);
 
 // la visite en boucle : l'île et l'envol de l'oiseau, la mer, la crique, le phare
