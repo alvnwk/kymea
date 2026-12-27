@@ -1196,7 +1196,8 @@ function setState(next) {
 // vx, vy en pixels par seconde : plus le geste est vif, plus elle tombe loin
 function throwBottle(from, vx, vy) {
   const power = clamp((-vy - 200) / 2200, 0, 1);
-  const tx = clamp(from.x + vx * .22, W * .12, W * .88) / W;
+  const side = view === 'cove' ? .38 : .12;
+  const tx = clamp(from.x + vx * .22, W * side, W * (1 - side)) / W;
   fly = { from: { x: from.x / W, y: from.y / H, s: from.s, a: from.a }, tx, ty: lerp(.45, .345, power), ts: from.s * lerp(.62, .38, power) };
   fly.t0 = performance.now();
   send();
@@ -1822,7 +1823,7 @@ try { const f = JSON.parse(localStorage.getItem('kymea-amis')); if (Array.isArra
 const keepFriends = () => { try { localStorage.setItem('kymea-amis', JSON.stringify(friends)); } catch {} };
 let dest = null; // l'ami à qui part la bouteille en préparation (personne : elle part au large)
 const afloat = () => received.filter(w => w.friend && w.bottle !== false);
-const SPOTS = [[.24, .535], [.76, .505], [.56, .435]];
+const SPOTS = [[.43, .53], [.57, .455], [.44, .385]]; // tout au milieu : l'eau libre entre les falaises
 
 function renderFriends() {
   const list = friends.map((name, i) => {
