@@ -25,17 +25,43 @@
   .glass { background: rgba(14, 24, 44, .38); border: 1px solid rgba(255,255,255,.18);
            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
 
-  header { position: fixed; z-index: 2; bottom: calc(max(8px, env(safe-area-inset-bottom)) - var(--gap, 0px)); left: 50%; transform: translateX(-50%);
-           width: max-content; max-width: calc(100% - 16px); display: flex; align-items: center; justify-content: center; gap: 8px;
-           padding: 6px; border-radius: 999px; }
-  nav { display: flex; gap: 4px; }
-  .tab { position: relative; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 56px; padding: 5px 8px; border-radius: 18px; font-size: 11.5px; }
-  .tab:hover { background: rgba(255,255,255,.14); }
-  .tab[aria-current="page"] { background: #fff; color: #1b2236; font-weight: 600; }
-  .tab b { position: absolute; top: 0; right: 6px; min-width: 17px; height: 17px; border-radius: 9px; background: #ff5a4a; color: #fff; font-size: 11px; line-height: 17px; }
-  .tab b[hidden] { display: none; }
-  .avatar { width: 38px; height: 38px; flex: none; border-radius: 50%; background: linear-gradient(140deg, #ffb39a, #ff5a4a); color: #fff; font-weight: 700; font-size: 16px; }
+  :root { --font: Urbanist, ui-rounded, "SF Pro Rounded", "Avenir Next", system-ui, sans-serif; --navy: #0a1f78; }
+  header { position: fixed; z-index: 2; left: 0; right: 0; bottom: calc(0px - var(--gap, 0px)); background: #fff; color: var(--navy);
+           padding: 10px max(18px, calc(50% - 250px)) max(10px, env(safe-area-inset-bottom)); box-shadow: 0 -6px 24px rgba(10,31,120,.18); }
+  nav { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tab { display: flex; align-items: center; justify-content: center; gap: 10px; height: 54px; border-radius: 999px; font: 700 17px var(--font); color: var(--navy); }
+  .tab[aria-current="page"] { background: #d3e4ff; }
+  .tab svg { width: 24px; height: 24px; }
+  header :focus-visible, #spots :focus-visible { outline-color: var(--navy); }
 
+  /* ton île */
+  #welcome { position: fixed; z-index: 1; left: max(24px, calc(50% - 200px)); top: calc(max(14px, env(safe-area-inset-top)) + 14px); right: 76px; pointer-events: none; text-shadow: 0 2px 12px rgba(10,31,120,.35); animation: rise .6s ease-out backwards; }
+  #welcome h1 { font: 800 38px/1.1 var(--font); }
+  #welcome p { font: 600 16px/1.35 var(--font); margin-top: 6px; }
+  #spots { position: fixed; z-index: 1; left: 0; top: 0; width: 390px; height: 722px; transform-origin: 0 0; pointer-events: none; }
+  #spots button { position: absolute; pointer-events: auto; translate: -50% -50%; }
+  #spots .zone { border-radius: 30px; }
+  #spots .pill { display: flex; align-items: center; justify-content: center; height: 44px; padding: 0 19px; border-radius: 999px; background: #fff; color: var(--navy); font: 800 16px var(--font); white-space: nowrap;
+                 box-shadow: 0 5px 0 rgba(10,31,120,.18), 0 10px 20px rgba(10,31,120,.22); animation: pop .5s cubic-bezier(.2,1.6,.4,1) backwards; transition: scale .15s; }
+  #spots .pill:active { scale: .94; }
+  #spots .pill.dark { background: var(--navy); color: #fff; padding: 0 23px; }
+  .pill b { position: absolute; top: -7px; right: -5px; min-width: 22px; height: 22px; padding: 0 5px; border-radius: 11px; background: #e0533f; color: #fff; font-size: 12.5px; line-height: 22px; }
+  .pill b[hidden] { display: none; }
+  @keyframes pop { from { opacity: 0; scale: .4; } }
+
+  /* le phare : bascule entre le large et le gardien */
+  #lamp { position: fixed; z-index: 2; left: 50%; top: calc(max(14px, env(safe-area-inset-top)) + 4px); translate: -62% 0; display: flex; gap: 4px; padding: 4px; border-radius: 999px; background: #fff; box-shadow: 0 8px 20px rgba(0,0,0,.28); }
+  #lamp button { padding: 8px 18px; border-radius: 999px; font: 700 14px var(--font); color: var(--navy); white-space: nowrap; }
+  #lamp button[aria-pressed="true"] { background: var(--navy); color: #fff; }
+  :is(#welcome, #spots, #lamp)[hidden] { display: none; }
+
+  /* la crique */
+  #cove { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
+          padding: calc(max(14px, env(safe-area-inset-top)) + 18px) max(18px, calc(50% - 250px)) calc(env(safe-area-inset-bottom) + 100px);
+          background: linear-gradient(#1458e0, #7cc4ff 190px, #3c7cfa 190px, #143bc4); }
+  #cove[hidden] { display: none; }
+  #cove h1 { font: 800 34px var(--font); }
+  #cove > p { font: 600 15px var(--font); margin: 4px 0 20px; }
   /* l'établi : un plan de travail en bois où sont posés les mots */
   #bench { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
            padding: calc(max(14px, env(safe-area-inset-top)) + 6px) max(16px, calc(50% - 300px)) calc(env(safe-area-inset-bottom) + 100px);
@@ -79,13 +105,15 @@
   .turner { display: flex; align-items: center; justify-content: center; gap: 22px; margin-top: 8px; font-size: 13px; color: #cfe3e8; }
   .turner button { width: 44px; height: 40px; border-radius: 20px; background: rgba(255,255,255,.12); font-size: 24px; }
   .turner button[disabled] { opacity: .3; }
-  #benchInfo, #voyages { font-size: 13.5px; color: #86685c; }
-  #words, #voyages { list-style: none; display: flex; flex-direction: column; gap: 9px; }
-  #words button { display: block; width: 100%; text-align: left; padding: 11px 13px; border-radius: 10px; background: rgba(255,255,255,.65); border: 1px solid #e3cdb6; }
-  #words .excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 17px/25px "Bradley Hand", "Segoe Print", cursive; }
-  #words .meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 5px; font-size: 12px; color: #86685c; }
-  #words .new { color: #d63c2e; font-weight: 700; }
-  #voyages li { display: flex; justify-content: space-between; gap: 10px; font-variant-numeric: tabular-nums; }
+  #benchInfo { font-size: 15px; color: #86685c; margin-top: 14px; }
+  #words { list-style: none; display: flex; flex-direction: column; gap: 9px; }
+  #words li { animation: rise .45s ease-out backwards; }
+  #words li:nth-child(2) { animation-delay: .1s; } #words li:nth-child(n+3) { animation-delay: .2s; }
+  #words button { display: grid; grid-template-columns: 52px 1fr; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 14px 16px 14px 12px; border-radius: 26px; background: #fff; color: var(--navy); box-shadow: 0 6px 0 rgba(10,31,120,.22); }
+  #words button > svg { width: 52px; height: 80px; border-radius: 18px; background: #d3e4ff; padding: 6px 4px; rotate: 9deg; }
+  #words .excerpt { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font: 600 15px/1.4 var(--font); }
+  #words .meta { display: flex; justify-content: space-between; gap: 10px; margin-top: 8px; font: 500 12.5px var(--font); opacity: .75; }
+  #words .new { color: #c93a26; font-weight: 800; }
   #bench h2 { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: #ffd9bd; margin: 20px 0 10px; }
   #bench .small { font-size: 12px; color: #d8bba5; margin-top: 8px; }
   #craft { display: flex; flex-direction: column; gap: 9px; }
@@ -124,8 +152,8 @@
   #shelf svg { width: 34px; height: 54px; margin-bottom: -2px; }
   #shelf p { align-self: center; font-size: 13px; color: #e6cdb8; }
   #sea { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); display: flex; flex-direction: column; gap: 10px;
-         padding: calc(max(14px, env(safe-area-inset-top)) + 6px) max(14px, calc(50% - 250px)) calc(env(safe-area-inset-bottom) + 82px);
-         background: linear-gradient(170deg, #1c3a4a, #0b2231); }
+         padding: calc(max(14px, env(safe-area-inset-top)) + 62px) max(14px, calc(50% - 250px)) calc(env(safe-area-inset-bottom) + 82px);
+         background: linear-gradient(170deg, #1a4fc0, #0a1f78); }
   #sea[hidden] { display: none; }
   #sea h1 { font: 700 30px "Bradley Hand", "Segoe Print", cursive; color: #fff6ea; }
   #chart { flex: 1; min-height: 0; width: 100%; background: #f4e3c3; border-radius: 16px; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
@@ -134,6 +162,8 @@
   #chart text { font: 700 11px "Bradley Hand", "Segoe Print", cursive; text-anchor: middle; fill: #7a4a34; }
   #chart .shore { fill: #e0b98a; stroke: #a2775a; stroke-width: 1.5; }
   #chart .here { fill: #ff5a4a; stroke: #fff; stroke-width: 2; }
+  #chart .beam { fill: #ffd66b; opacity: .4; transform-origin: 150px 352px; animation: sweep 7s ease-in-out infinite alternate; }
+  @keyframes sweep { from { rotate: -62deg; } to { rotate: 62deg; } }
   #chart .todo { fill: none; stroke: #5d7f8c; stroke-width: 1.5; stroke-dasharray: 3 6; stroke-linecap: round; }
   #chart .done { fill: none; stroke: #d63c2e; stroke-width: 2.500; stroke-linecap: round; }
   #chart .boat { transition: transform .5s linear; }
@@ -142,16 +172,13 @@
   #fleet i { width: 10px; height: 10px; border-radius: 50%; flex: none; }
   #fleet span:last-child { margin-left: auto; font-variant-numeric: tabular-nums; color: #cfe3e8; }
   #me { position: fixed; z-index: 1; left: 0; top: 0; width: 100%; height: var(--h, 100%); overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y;
-        padding: calc(max(14px, env(safe-area-inset-top)) + 6px) max(16px, calc(50% - 230px)) calc(env(safe-area-inset-bottom) + 100px);
-        background: linear-gradient(170deg, #27566a, #0b2231); text-align: center; }
+        padding: calc(max(14px, env(safe-area-inset-top)) + 62px) max(16px, calc(50% - 230px)) calc(env(safe-area-inset-bottom) + 100px);
+        background: linear-gradient(170deg, #2b6be8, #0a1f78); text-align: center; }
   #me[hidden] { display: none; }
   #me h1 { font: 700 30px "Bradley Hand", "Segoe Print", cursive; color: #fff6ea; }
   #me .card { margin-top: 62px; padding: 0 16px 18px; border-radius: 18px; background: #fbf0da; color: #3a2634; box-shadow: 0 10px 26px rgba(0,0,0,.35); }
   #portrait { width: 96px; height: 96px; margin: 0 auto 8px; translate: 0 -48px; margin-bottom: -40px; border-radius: 50%; border: 4px solid #fbf0da; display: grid; place-items: center; color: #fff; font-size: 40px; font-weight: 700; box-shadow: 0 6px 14px rgba(0,0,0,.3); }
   #portrait svg { width: 56px; height: 56px; }
-  .avatar { display: grid; place-items: center; }
-  .avatar svg { width: 22px; height: 22px; }
-  .avatar[aria-current="page"] { outline: 2px solid #fff; outline-offset: 2px; }
   #me label, #me h2 { display: block; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #a2543c; margin: 8px 0 6px; }
   #first { width: 100%; text-align: center; padding: 6px; border: 0; border-bottom: 2px solid #e3cdb6; background: transparent; color: #3a2634; font: 700 24px "Bradley Hand", "Segoe Print", cursive; }
   #first:focus { outline: none; border-bottom-color: #ff5a4a; }
@@ -176,14 +203,17 @@
   .counts div { flex: 1; padding: 14px 8px; border-radius: 16px; background: rgba(255,240,218,.14); color: #cfe3e8; font-size: 13px; }
   .counts b { display: block; font-size: 38px; color: #fff6ea; font-variant-numeric: tabular-nums; }
   #me .small { font-size: 12px; color: #cfe3e8; margin-top: 12px; }
-  body.bench :is(.meteo, .send, .found, .hint, .edit) { display: none; }
+  body:not([data-view="home"]) :is(.send, .found, .hint, .edit), body:not([data-view="home"], [data-view="island"]) .meteo { display: none; }
 
-  .mute { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; flex: none; }
+  .mute { position: fixed; z-index: 2; right: 14px; top: calc(max(14px, env(safe-area-inset-top)) + 6px); display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; }
+  body:not([data-view="home"], [data-view="island"], [data-view="sea"], [data-view="me"]) .mute { display: none; }
   .mute .off, .mute[aria-pressed="true"] .on { display: none; }
   .mute[aria-pressed="true"] .off { display: inline; }
 
-  .meteo { position: fixed; z-index: 1; top: max(14px, env(safe-area-inset-top)); left: 50%;
-           transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 5px 6px 5px 14px; border-radius: 999px; font-size: 13px; white-space: nowrap; }
+  .meteo { position: fixed; z-index: 1; top: calc(max(14px, env(safe-area-inset-top)) + 9px); left: 12px; max-width: calc(100% - 80px);
+           display: flex; align-items: center; gap: 8px; padding: 5px 6px 5px 12px; border-radius: 999px; font-size: 12.5px; white-space: nowrap; }
+  #meteo { overflow: hidden; text-overflow: ellipsis; }
+  body[data-view="island"] .meteo { top: calc(max(14px, env(safe-area-inset-top)) + 110px); left: max(22px, calc(50% - 202px)); max-width: calc(100% - 44px); }
   .meteo button { padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.2); font-size: 12.5px; }
   .meteo button[hidden] { display: none; }
   .meteo:has(button[hidden]) { padding-right: 14px; min-height: 31px; }
@@ -219,7 +249,7 @@
   .hint, .edit { position: fixed; z-index: 1; left: 50%; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; white-space: nowrap; font-size: 13.5px; }
   .hint { top: calc(var(--h) * .6); pointer-events: none; }
   .edit { top: calc(var(--send) + 54px); }
-  :root { --send: min(calc(var(--h) * .8), calc(var(--h) - env(safe-area-inset-bottom) - 166px)); }
+  :root { --send: min(calc(var(--h) * .78), calc(var(--h) - env(safe-area-inset-bottom) - 184px)); }
   .hint[hidden], .edit[hidden] { display: none; }
   .found { position: fixed; z-index: 1; width: 130px; height: 76px; transform: translate(-50%, -50%); border-radius: 18px; }
   .found span { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); padding: 6px 13px; border-radius: 999px; white-space: nowrap; font-size: 13px; }
@@ -235,8 +265,6 @@
   .toast.show { opacity: 1; }
 
 
-  @media (max-width: 420px) { header { gap: 4px; } nav { gap: 2px; } .tab { min-width: 50px; padding: 5px 4px; font-size: 11px; } .mute { width: 34px; } .avatar { width: 34px; height: 34px; } }
-  @media (max-width: 359px) { header { gap: 0; padding: 6px 4px; } .tab { min-width: 45px; } .mute { width: 30px; } .avatar { width: 30px; height: 30px; } }
 
   /* arrivée sur une page */
   .meteo { animation: drop .5s ease-out backwards; }
@@ -257,7 +285,7 @@
   @keyframes swing { 0% { opacity: 0; rotate: -14deg; } 30% { opacity: 1; rotate: 9deg; } 55% { rotate: -5deg; } 78% { rotate: 2deg; } }
   @keyframes pinned { from { opacity: 0; translate: 0 -30px; rotate: -5deg; scale: 1.08; } }
   @keyframes unroll { from { clip-path: inset(0 0 100% 0 round 16px); } to { clip-path: inset(0 0 0 0 round 16px); } }
-  @media (prefers-reduced-motion: reduce) { .meteo, .send, .plaque, #stock, #shelf, #craft + .small, #bench h2, .recipe, #sea h1, #fleet, #chart, #me h1, #me .small, #me .card, .counts div { animation: none; } .cover { display: none; } }
+  @media (prefers-reduced-motion: reduce) { #welcome, #spots .pill, #words li, #chart .beam, .meteo, .send, .plaque, #stock, #shelf, #craft + .small, #bench h2, .recipe, #sea h1, #fleet, #chart, #me h1, #me .small, #me .card, .counts div { animation: none; } .cover { display: none; } }
 
   /* comportement d'application : pas de rebond, de sélection ni de zoom accidentels */
   html, body { overscroll-behavior: none; }
@@ -277,31 +305,35 @@
 <body>
 <canvas id="scene" role="img" aria-label="Une plage au bord de la mer, avec une bouteille vide posée sur le sable"></canvas>
 
-<header class="glass">
+<header>
   <nav aria-label="Menu principal">
-    <button class="tab" id="tabHome" aria-current="page">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 11L12 4l8.5 7M6 9.5V20h12V9.5M10 20v-5h4v5"/></svg>
-      <span>Home</span>
+    <button class="tab" id="tabIsle" aria-current="page">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 7.5c-1.500 3-1.500 6-.5 9M13 7.5c-2.500-2-5.500-1.500-7 1 2.500-.5 4.500 0 7-1zm0 0c.5-3 3-4.500 6-3.500-2.500.5-4 1.500-6 3.500zm0 0c3-.5 5.500 1 6 4-1.500-2-3.500-3.500-6-4zM6 17.500c2-2 10-2.500 12 0M3 21c1.500-1.200 3-1.200 4.500 0s3 1.200 4.500 0 3-1.200 4.500 0 3 1.200 4.500 0"/></svg>
+      <span>Île</span>
     </button>
-    <button class="tab" id="tabBench">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 9h19M4.5 9v11M19.5 9v11M4.5 15h15M8 9V5.5h8V9"/></svg>
-      <span>Établi</span>
-    </button>
-    <button class="tab" id="tabJournal">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6c-2-1.5-4.8-2-8-1.5v14c3.200-.5 6 0 8 1.500 2-1.500 4.800-2 8-1.500v-14c-3.200-.5-6 0-8 1.500zM12 6v14"/></svg>
-      <span>Journal</span>
-      <b id="badge" hidden></b>
-    </button>
-    <button class="tab" id="tabSea">
-      <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.500l-2 5-5 2 2-5z"/></svg>
-      <span>Large</span>
+    <button class="tab" id="tabLight">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21l1.500-12h5L16 21zM9 14h6M8.500 18h7M10 9V6l2-2.500L14 6v3M7 7.500L2.500 6M17 7.500L21.500 6"/></svg>
+      <span>Phare</span>
     </button>
   </nav>
-  <button class="mute" id="mute" aria-label="Couper le son" aria-pressed="false">
+</header>
+
+<div id="welcome"><h1>Ton île</h1><p id="news" role="status"></p></div>
+<div id="spots">
+  <button class="zone" data-go="journal" tabindex="-1" aria-hidden="true" style="left:132px;top:394px;width:90px;height:72px"></button>
+  <button class="zone" data-go="bench" tabindex="-1" aria-hidden="true" style="left:276px;top:482px;width:110px;height:68px"></button>
+  <button class="zone" data-go="cove" tabindex="-1" aria-hidden="true" style="left:90px;top:522px;width:100px;height:56px"></button>
+  <button class="zone" data-go="home" tabindex="-1" aria-hidden="true" style="left:196px;top:634px;width:150px;height:56px"></button>
+  <button class="zone" data-go="sea" aria-label="Monter au phare" style="left:295px;top:240px;width:70px;height:156px"></button>
+  <button class="pill" data-go="journal" style="left:132px;top:452px">Journal</button>
+  <button class="pill" data-go="bench" style="left:276px;top:538px">Établi</button>
+  <button class="pill" data-go="cove" id="spotCove" style="left:66px;top:604px">Crique<b id="badge" hidden></b></button>
+  <button class="pill dark" data-go="home" id="spotSea" style="left:193px;top:690px">Mer<b id="seaBadge" hidden>1</b></button>
+</div>
+<div id="lamp" role="group" aria-label="Le phare" hidden><button id="lampSea">Le large</button><button id="lampMe">Gardien</button></div>
+  <button class="mute glass" id="mute" aria-label="Couper le son" aria-pressed="false">
     <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M17 9.5l5 5m0-5l-5 5"/></svg>
   </button>
-  <button class="avatar" id="avatar" aria-label="Mon profil">M</button>
-</header>
 
 <section id="bench" aria-labelledby="benchTitle" hidden>
   <div class="plaque"><h1 id="benchTitle">Mon établi</h1></div>
@@ -318,11 +350,7 @@
   <div id="book">
     <article class="page" id="mail">
       <h2>Mon journal</h2>
-      <h3>À traiter</h3>
-      <ul id="words"></ul>
       <p id="benchInfo"></p>
-      <h3>En mer</h3>
-      <ul id="voyages"></ul>
     </article>
   </div>
   <i class="ribbon" aria-hidden="true"></i>
@@ -335,25 +363,33 @@
   </div>
 </section>
 
+<section id="cove" aria-labelledby="coveTitle" hidden>
+  <h1 id="coveTitle">La crique</h1>
+  <p id="coveInfo"></p>
+  <ul id="words"></ul>
+</section>
+
 <section id="sea" aria-labelledby="seaTitle" hidden>
-  <h1 id="seaTitle">Carnet du large</h1>
-  <svg id="chart" viewBox="0 0 300 400" role="img" aria-label="Carte du trajet de vos bouteilles">
+  <h1 id="seaTitle">Du haut du phare</h1>
+  <svg id="chart" viewBox="0 0 300 400" role="img" aria-label="Carte du trajet de tes bouteilles">
     <g class="grid"><path d="M0 80H300M0 160H300M0 240H300M0 320H300M60 0V400M120 0V400M180 0V400M240 0V400"/></g>
     <g class="rose" transform="translate(262 42)"><circle r="17"/><path d="M0-22L5 0 0 22-5 0z"/><text y="-27">N</text></g>
     <g id="routes"></g>
     <path class="shore" d="M-5 405V376q45-20 90-8t70 2q55-22 90-4t60 4v35z"/>
-    <circle class="here" cx="150" cy="368" r="5"/><text class="place" x="150" y="390">Votre plage</text>
+    <path class="beam" d="M150 352L88 40H212z"/>
+    <path d="M143 370l3-22h8l3 22z" fill="#fff" stroke="#7a4a34"/><path d="M145 356h10l1 6h-12z" fill="#e0714f"/><path d="M144 348l6-8 6 8z" fill="#e0714f"/>
+    <text class="place" x="150" y="388">Ton phare</text>
   </svg>
   <ul id="fleet"></ul>
   <p class="small">Carte imaginaire : les trajets sont simulés.</p>
 </section>
 
 <section id="me" aria-labelledby="meTitle" hidden>
-  <h1 id="meTitle">Mon profil</h1>
+  <h1 id="meTitle">Le gardien</h1>
   <div class="card">
     <div id="portrait" aria-hidden="true"></div>
     <label for="first">Prénom</label>
-    <input id="first" maxlength="30" placeholder="Votre prénom" autocomplete="off">
+    <input id="first" maxlength="30" placeholder="Ton prénom" autocomplete="off">
     <h2 id="looksTitle">Avatar</h2>
     <div id="looks" role="group" aria-labelledby="looksTitle"></div>
     <div id="colors" role="group" aria-label="Couleur de l'avatar"></div>
@@ -372,7 +408,7 @@
   <p class="small" id="sizes"></p>
 </section>
 
-<div class="meteo glass"><span id="meteo"></span><button id="locate">Météo chez moi</button></div>
+<div class="meteo glass"><span id="meteo"></span><button id="locate">Ma météo</button></div>
 
 <button class="send" id="send">Envoyer une bouteille à la mer</button>
 
@@ -402,7 +438,7 @@
     <div class="date" id="date"></div>
     <div id="kinds" role="radiogroup" aria-label="Choix de la bouteille"></div>
     <h2 id="dlgTitle">À toi qui trouveras ce mot,</h2>
-    <textarea id="msg" maxlength="600" aria-label="Votre message" placeholder="écris ici ce que tu confies à la mer…"></textarea>
+    <textarea id="msg" maxlength="600" aria-label="Ton message" placeholder="écris ici ce que tu confies à la mer…"></textarea>
     <label class="sign">Signé <input id="name" maxlength="30" placeholder="(facultatif)" autocomplete="off"></label>
     <div class="note"><span>Page de test : rien n'est envoyé.</span><span id="count">0 / 600</span></div>
     <div class="row">
@@ -416,6 +452,7 @@
 
 <script>
 const cv = document.getElementById('scene');
+let view = 'island';
 const g = cv.getContext('2d');
 let W = 0, H = 0, S = 1;
 
@@ -440,6 +477,7 @@ function resize() {
   cv.width = W * d; cv.height = H * d;
   g.setTransform(d, 0, 0, d, 0, 0);
   S = Math.max(.55, Math.min(W / 900, H / 800, 1.6));
+  if (typeof show === 'function' && document.body.dataset.view) layIsle();
 }
 addEventListener('resize', resize);
 ['pageshow', 'orientationchange', 'load'].forEach(n => addEventListener(n, resize));
@@ -505,8 +543,8 @@ function palette(el, grey) {
 }
 
 /* ---------- météo (simulée à partir de la date et de l'heure) ---------- */
-const NAMES = { clair: 'Ciel dégagé', nuages: 'Nuageux', pluie: 'Pluie', neige: 'Neige', brume: 'Brume' };
-const TARGET = { clair: [.25, 0, 0], nuages: [1, 0, 0], pluie: [1, 1, .25], neige: [1, 0, .3], brume: [.5, 0, 1] };
+const NAMES = { clair: 'Ciel dégagé', nuages: 'Nuageux', pluie: 'Pluie', neige: 'Neige', brume: 'Brume', orage: 'Orage' };
+const TARGET = { clair: [.25, 0, 0], nuages: [1, 0, 0], pluie: [1, 1, .25], neige: [1, 0, .3], brume: [.5, 0, 1], orage: [1, 1, .15] };
 const wx = { cloud: .25, rain: 0, fog: 0, snow: 0 };
 
 /* ---------- météo réelle (Open-Meteo), après accord du visiteur ---------- */
@@ -516,35 +554,36 @@ let here = null, live = null;
 function kindOf(code, cover) {
   if (code === 45 || code === 48) return 'brume';
   if ((code >= 71 && code <= 77) || code === 85 || code === 86) return 'neige';
+  if (code >= 95) return 'orage';
   if (code >= 51) return 'pluie';
   return cover > 55 ? 'nuages' : 'clair';
 }
 
 async function loadWeather() {
-  const url = `https://api.open-meteo.com/v1/forecast?latitude=${here.lat}&longitude=${here.lon}&current=temperature_2m,weather_code,cloud_cover`;
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${here.lat}&longitude=${here.lon}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m`;
   const res = await fetch(url, { signal: AbortSignal.timeout(8000), referrerPolicy: 'no-referrer' });
   if (!res.ok) throw new Error(res.status);
   const c = (await res.json()).current;
-  live = { kind: kindOf(c.weather_code, c.cloud_cover), cloud: c.cloud_cover / 100, temp: Math.round(c.temperature_2m), at: Date.now() };
+  live = { kind: kindOf(c.weather_code, c.cloud_cover), cloud: c.cloud_cover / 100, temp: Math.round(c.temperature_2m), wind: c.wind_speed_10m, at: Date.now() };
 }
 
-function locate() {
+function locate(quiet) { // quiet : essai à l'ouverture, sans message en cas de refus
   const button = document.getElementById('locate');
-  const fail = text => { button.disabled = false; button.textContent = 'Météo chez moi'; toast(text); };
+  const fail = text => { button.disabled = false; button.textContent = 'Ma météo'; if (quiet !== true) toast(text); };
   if (!navigator.geolocation) return fail("La position n'est pas disponible sur cet appareil.");
   button.disabled = true; button.textContent = 'Recherche…';
   navigator.geolocation.getCurrentPosition(async ({ coords }) => {
     // arrondie à environ 10 km avant tout envoi
     here = { lat: +coords.latitude.toFixed(1), lon: +coords.longitude.toFixed(1) };
     try { await loadWeather(); button.hidden = true; }
-    catch { fail('Météo injoignable pour le moment. Réessayez plus tard.'); }
-  }, () => fail('Sans votre position, la météo reste simulée.'), { timeout: 10000, maximumAge: 6e5 });
+    catch { fail('Météo injoignable pour le moment. Réessaie plus tard.'); }
+  }, () => fail('Sans ta position, la météo reste simulée.'), { timeout: 10000, maximumAge: 6e5 });
 }
 // actualisation tous les quarts d'heure ; au-delà d'une heure sans réponse, retour à la simulation
 setInterval(() => {
   if (!here) return;
   loadWeather().catch(() => {
-    if (live && Date.now() - live.at > 36e5) { live = null; const b = document.getElementById('locate'); b.hidden = b.disabled = false; b.textContent = 'Météo chez moi'; }
+    if (live && Date.now() - live.at > 36e5) { live = null; const b = document.getElementById('locate'); b.hidden = b.disabled = false; b.textContent = 'Ma météo'; }
   });
 }, 9e5);
 
@@ -1123,7 +1162,7 @@ function setState(next) {
   state = next; since = performance.now();
   btn.disabled = !(next === 'rest' || next === 'ready');
   const hint = document.getElementById('hint');
-  hint.textContent = next === 'aim' ? 'Prenez la bouteille et jetez-la vers la mer' : 'Votre mot est dans la bouteille';
+  hint.textContent = next === 'aim' ? 'Prends la bouteille et jette-la vers la mer' : 'Ton mot est dans la bouteille';
   label();
   hint.hidden = document.getElementById('edit').hidden = !(next === 'ready' || next === 'aim');
   cv.className = next === 'ready' || next === 'aim' ? 'grab' : '';
@@ -1173,8 +1212,13 @@ function washUp() {
   sound.play('wash', 4.6);
 }
 
-function drawFound(now, p) {
+function stepFound(now) {
   if (found.phase === 'none' && state === 'rest' && now > found.next && !document.querySelector('dialog[open]')) washUp();
+  const e = (now - found.since) / 1000;
+  if (found.phase === 'arrive' && e >= 6) { setFound('beach'); toast("Une bouteille vient de s'échouer."); news(); }
+  if (found.phase === 'leave' && e >= 4.5) { setFound('none'); found.next = now + 60000 + Math.random() * 60000; }
+}
+function drawFound(now, p) {
   const e = (now - found.since) / 1000, b = home();
   const fx = found.side ? .68 : .36, x = fx * W, y = H * .615, s = b.s * .72, a = found.side ? .22 : -.3;
   foundButton.hidden = !(found.phase === 'beach' && state === 'rest');
@@ -1193,10 +1237,6 @@ function drawFound(now, p) {
   const bs = s * lerp(.3, 1, k), alpha = clamp(k * 5, 0, 1);
   ellipse(bx, by + 18 * bs, (80 + Math.sin(e * 4) * 10) * bs, 9 * bs, rgb(p.foam, .65 * water * alpha));
   bottle(bx, by, bs, a + Math.sin(e * 2.4) * .3 * water, alpha, p, { paper: ROLLED });
-  if (q >= 1) {
-    if (leaving) { setFound('none'); found.next = now + 60000 + Math.random() * 60000; }
-    else { setFound('beach'); toast("Une bouteille vient de s'échouer."); }
-  }
 }
 
 /* ---------- le bras dirigé au doigt ---------- */
@@ -1348,7 +1388,7 @@ const spot = () => { // un point sur l'eau, plus gros quand il est proche de la 
   const x = .15 + Math.random() * .7, q = Math.random();
   return { x, y: .34 + q * .1, s: .6 + q * .5, dir: Math.random() < .5 ? -1 : 1 };
 };
-const quietSea = () => document.body.classList.contains('bench');
+const quietSea = () => view !== 'home';
 
 function drawFish(x, y, s, ang, dir, p) {
   g.save(); g.translate(x, y); g.scale(dir * s * S, s * S); g.rotate(ang);
@@ -1458,6 +1498,235 @@ function drawCrab(c, p, t, dt, penguin) {
   g.restore();
 }
 
+/* ---------- ton île : la page d'arrivée ---------- */
+// tout est dessiné sur une feuille de 390 de large, posée à l'échelle au-dessus du menu
+const isle = { k: 1, ox: 0, oy: 0, flash: 0, puff: 0 };
+function layIsle() {
+  const nav = document.querySelector('header').offsetHeight, bottom = H - nav;
+  isle.k = Math.max(.5, Math.min(W / 390, (bottom - 150) / 570));
+  isle.ox = (W - 390 * isle.k) / 2;
+  isle.oy = bottom - 6 - 722 * isle.k;
+  document.getElementById('spots').style.transform = `translate(${isle.ox}px, ${isle.oy}px) scale(${isle.k})`;
+}
+const P = d => new Path2D(d);
+const ART = {
+  ring: P('M195 304C275 300 345 345 370 400C390 445 390 520 385 560C380 600 392 615 388 640C378 692 300 720 210 720C120 720 45 692 28 640C18 610 20 580 32 565C50 548 110 545 115 527C110 510 40 495 25 455C15 420 30 390 55 362C90 325 140 304 195 304Z'),
+  foam: P('M200 316C270 314 330 352 355 405C375 450 370 510 362 555C358 600 380 620 368 650C350 694 280 708 205 708C125 708 55 682 40 635C32 605 38 585 55 575C80 562 135 555 137 527C135 498 60 482 40 448C28 420 38 395 65 368C98 336 145 316 200 316Z'),
+  sand: P('M205 328C265 326 320 362 342 408C362 455 358 505 353 550C348 595 368 615 357 645C338 684 275 696 205 696C130 696 66 674 50 632C42 608 48 592 65 584C95 570 148 562 148 527C145 488 75 475 52 442C40 420 48 398 72 375C103 346 150 328 205 328Z'),
+  dune: P('M68 664C140 678 210 678 265 656C305 638 330 605 356 580C362 610 366 625 357 645C338 684 275 696 205 696C145 696 95 686 68 664Z'),
+  green: P('M205 350C250 348 320 370 336 425C345 475 345 525 320 556C295 585 250 592 215 578C180 562 170 530 140 495C110 465 70 465 75 430C85 390 140 352 205 350Z'),
+  shade: P('M336 425C345 475 345 525 320 556C295 585 250 592 215 578C200 571 192 560 185 535C215 555 260 556 290 540C315 515 322 465 336 425Z'),
+  shine: P('M95 420C120 385 165 365 210 366C170 375 130 395 110 428C98 432 92 427 95 420Z'),
+  cliff: P('M224 372C232 328 255 301 290 300C325 304 344 368 350 410C310 390 270 378 224 372Z'),
+  cliffLit: P('M224 372C232 328 255 303 286 300C270 320 265 346 258 376Z'),
+  cliffMid: P('M306 309C314 332 311 362 304 388L280 381C285 350 293 329 306 309Z'),
+  hill: P('M-200 328V318C-90 290 -10 300 0 310C25 290 62 282 92 290C122 297 142 312 168 326V328Z'),
+  path: P('M128 428C150 470 225 470 262 512C285 545 225 585 195 614')
+};
+const fillP = (path, c) => { g.fillStyle = c; g.fill(path); };
+const box = (x, y, w, h, c, r = 0) => { g.beginPath(); g.roundRect(x, y, w, h, r); g.fillStyle = c; g.fill(); };
+const tri = (pts, c) => poly(pts, c);
+
+// un arbre qui se balance avec le vent
+function islandTree(x, y, s, t, wind) {
+  const sway = Math.sin(t * 1.4 + x) * (.6 + wind * 3.4);
+  ellipse(x + 6 * s, y + 40 * s, 17 * s, 4.5 * s, 'rgba(10,50,45,.3)');
+  box(x - 2.5 * s, y + 8 * s, 5 * s, 32 * s, '#7A3B4E', 2.5 * s);
+  ellipse(x - 7 * s + sway, y - 2 * s, 14 * s, 19 * s, '#155E52'); ellipse(x + 7 * s + sway, y - 4 * s, 14 * s, 19 * s, '#155E52');
+  ellipse(x + sway, y + 7 * s, 16 * s, 14 * s, '#155E52'); ellipse(x - 6 * s + sway, y - 8 * s, 6 * s, 9 * s, '#1F7A66', .5);
+}
+function seaBottle(x, y, s, a) { // une bouteille qui flotte
+  g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s);
+  g.fillStyle = '#CBEAFF'; g.beginPath(); g.roundRect(-30, -10, 36, 20, 9); g.fill();
+  poly([[2, -9], [18, -4], [26, -4], [26, 4], [18, 4], [2, 9]], '#CBEAFF');
+  box(25, -5, 8, 10, '#E89A62', 2); box(-22, -4, 20, 8, '#FFE3B8', 3); box(-14, -5, 4, 10, '#6A1B52');
+  box(-25, -7, 22, 2.5, 'rgba(255,255,255,.8)', 1);
+  g.restore();
+}
+function waveDash(x, y, w, c) {
+  g.beginPath(); g.moveTo(x - w, y); g.quadraticCurveTo(x, y - w * .28, x + w, y - 2); g.quadraticCurveTo(x, y + w * .22, x - w, y); g.fillStyle = c; g.fill();
+}
+
+function drawIsland(now, t, el, kind) {
+  const { k, ox, oy } = isle, hy = oy + 326 * k, wind = live?.wind != null ? clamp(live.wind / 40, 0, 1) : .25 + wx.rain * .4;
+  const night = clamp((-el + 1) / 9, 0, 1), dusk = clamp(1 - Math.abs(el - 2) / 9, 0, 1);
+  const grey = clamp((wx.cloud - .35) * .9 + wx.rain * .35 + wx.fog * .2, 0, 1);
+
+  // ciel
+  let gr = g.createLinearGradient(0, 0, 0, hy);
+  gr.addColorStop(0, '#1458E0'); gr.addColorStop(1, '#7CC4FF'); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2);
+  if (dusk > 0) { gr = g.createLinearGradient(0, hy * .2, 0, hy); gr.addColorStop(0, 'rgba(120,70,190,0)'); gr.addColorStop(1, `rgba(255,140,100,${.85 * dusk})`); g.fillStyle = gr; g.fillRect(0, 0, W, hy + 2); }
+  // le soleil (ou la lune) suit l'heure, du levant au couchant
+  const h = hourNow(), st = sunTimes(), day = h >= st.rise && h <= st.set;
+  const prog = day ? (h - st.rise) / (st.set - st.rise) : ((h - st.set + 24) % 24) / (24 - (st.set - st.rise));
+  const sx = W * (.1 + .8 * prog), sy = hy - 24 - Math.sin(Math.PI * prog) * hy * .42, clear = 1 - grey * .85;
+  gr = g.createRadialGradient(sx, sy, 8, sx, sy, 110 * k);
+  gr.addColorStop(0, `rgba(255,241,210,${.55 * clear})`); gr.addColorStop(1, 'rgba(255,241,210,0)'); g.fillStyle = gr; g.fillRect(0, 0, W, hy);
+  ellipse(sx, sy, (day ? 24 : 17) * k, (day ? 24 : 17) * k, day ? `rgba(255,233,190,${.25 + .75 * clear})` : `rgba(235,240,255,${.25 + .75 * clear})`);
+  // les nuages dérivent avec le vent
+  const many = Math.round(1 + wx.cloud * 8);
+  clouds.slice(0, many).forEach(([x, y, s, v]) => {
+    const cx = ((x * W + t * v * (4 + wind * 26)) % (W + 240)) - 120, c = wx.rain > .4 ? '168,184,212' : '228,244,255';
+    cloud(cx, 50 + y * hy * .66, s * k * (.7 + wx.cloud * .6), `rgba(${c},${.35 + wx.cloud * .3})`);
+  });
+
+  // la mer
+  gr = g.createLinearGradient(0, hy, 0, H); gr.addColorStop(0, '#3C7CFA'); gr.addColorStop(1, '#143BC4');
+  g.save(); g.translate(ox, hy - 326 * k); g.scale(k, k); fillP(ART.hill, '#4A7FEC'); g.restore();
+  g.fillStyle = gr; g.fillRect(0, hy, W, H - hy);
+  // la houle : des traits qui avancent, d'autant plus vite qu'il y a du vent
+  for (let i = 0; i < 24; i++) {
+    const q = (i * .618 + .07) % 1, y = hy + 8 + q * q * (H - hy - 30);
+    const x = ((i * .371 * W + t * (7 + wind * 30) * (.4 + q)) % (W + 120)) - 60;
+    const pulse = .5 + .5 * Math.sin(t * 1.3 + i * 2);
+    waveDash(x, y + Math.sin(t * 1.5 + i) * 2, (9 + q * 26) * k, `rgba(169,214,255,${(.25 + .5 * pulse) * (.5 + q * .5)})`);
+  }
+  // un voilier passe à l'horizon
+  const bx = ((t * 5 + 40) % (W + 90)) - 45;
+  tri([[bx, hy - 20], [bx + 11, hy - 3], [bx, hy - 3]], '#F4FAFF'); tri([[bx - 2, hy - 15], [bx - 9, hy - 3], [bx - 2, hy - 3]], '#FFC790');
+  tri([[bx - 10, hy - 2], [bx + 14, hy - 2], [bx + 9, hy + 3], [bx - 5, hy + 3]], '#7A3B4E');
+
+  g.save(); g.translate(ox, oy); g.scale(k, k);
+  // l'eau peu profonde et l'écume respirent autour de l'île
+  const breathe = (path, amount, c) => { g.save(); g.translate(200, 512); g.scale(1 + amount, 1 + amount * .8); g.translate(-200, -512); fillP(path, c); g.restore(); };
+  const tide = Math.sin(t * 1.1);
+  for (let i = 0; i < 3; i++) { // ondes qui partent du rivage
+    const q = (t * .16 + i / 3) % 1;
+    g.save(); g.translate(200, 512); g.scale(1 + q * .13, 1 + q * .1); g.translate(-200, -512);
+    g.strokeStyle = `rgba(169,214,255,${.55 * (1 - q)})`; g.lineWidth = 2.5; g.stroke(ART.ring); g.restore();
+  }
+  breathe(ART.ring, .012 * tide, '#5FA6FF');
+  breathe(ART.foam, .01 * Math.sin(t * 1.1 - .8), '#E4F4FF');
+  fillP(ART.sand, '#FFD9A0');
+  g.save(); g.clip(ART.sand);
+  fillP(ART.dune, '#F4AE7C');
+  grains.slice(0, 90).forEach(([x, y]) => ellipse(45 + x * 320, 330 + y * 365, 1.2, 1, 'rgba(154,79,60,.22)'));
+  g.restore();
+  // le chemin
+  g.strokeStyle = '#FFE8C4'; g.lineWidth = 9; g.lineCap = 'round'; g.setLineDash([2, 14]); 
+  fillP(ART.green, '#2F9E7A'); fillP(ART.shade, '#1F7A66'); fillP(ART.shine, '#6CC89A');
+  g.stroke(ART.path); g.setLineDash([]);
+  // herbes et fleurs
+  [[100,440],[175,385],[235,420],[318,486],[186,505],[222,556],[296,568],[160,455]].forEach(([x, y], i) => {
+    const sway = Math.sin(t * 1.8 + i) * (1 + wind * 4);
+    g.strokeStyle = '#6CC89A'; g.lineWidth = 1.8;
+    for (let j = -1; j <= 1; j++) { g.beginPath(); g.moveTo(x + j * 3, y); g.quadraticCurveTo(x + j * 4, y - 6, x + j * 7 + sway, y - 11 + Math.abs(j) * 3); g.stroke(); }
+    if (i % 2 === 0) { ellipse(x + sway * .7 + 9, y - 7, 3.5, 3.5, i % 4 ? '#FFE3B8' : '#F0906A'); ellipse(x + sway * .7 + 9, y - 7, 1.2, 1.2, '#7A3B4E'); }
+  });
+
+  // la falaise et le phare
+  fillP(ART.cliff, '#7A3B4E'); fillP(ART.cliffLit, '#FEC690'); fillP(ART.cliffMid, '#F0906A');
+  tri([[276, 306], [283, 209], [307, 209], [314, 306]], '#FFFFFF');
+  ellipse(295, 306, 19, 5, '#FFFFFF');
+  tri([[298, 209], [307, 209], [314, 306], [299, 310]], '#B9D8F8');
+  tri([[282, 222], [308, 222], [309, 236], [281, 236]], '#E0714F'); tri([[279.5, 258], [310.5, 258], [312, 278], [278, 278]], '#E0714F');
+  box(290, 286, 9, 18, '#0A1F78', 4); box(292, 244, 6, 8, '#0A1F78', 3);
+  box(277, 200, 36, 9, '#0A1F78', 3); box(285, 182, 20, 19, '#FFE8B0');
+  box(294, 182, 2, 19, '#E89A62'); tri([[279, 183], [295, 163], [311, 183]], '#E0714F'); box(294, 156, 2, 9, '#0A1F78');
+
+  // la cabane du journal, et sa fumée
+  ellipse(136, 428, 48, 6, 'rgba(10,50,45,.3)');
+  box(156, 362, 9, 22, '#9C4F3C');
+  for (let i = 0; i < 4; i++) { const q = (t * .22 + i / 4) % 1; ellipse(161 + q * (8 + wind * 40) + Math.sin(q * 6) * 3, 356 - q * 36, 4 + q * 8, 4 + q * 7, `rgba(255,255,255,${.6 * (1 - q)})`); }
+  box(100, 394, 40, 32, '#E89A62'); box(140, 394, 24, 32, '#9C4F3C');
+  box(112, 404, 14, 22, '#0A1F78', 2); ellipse(122, 416, 1.5, 1.5, '#FFC790');
+  box(146, 401, 11, 12, '#FFE8B0', 1.5); box(151, 401, 1.4, 12, '#9C4F3C');
+  tri([[90, 396], [132, 358], [174, 396]], '#7A3B4E'); tri([[90, 396], [132, 358], [142, 367], [108, 396]], '#F0906A');
+
+  islandTree(210, 402, 1.2, t, wind); islandTree(340, 543, .85, t + 2, wind); islandTree(84, 396, .6, t + 4, wind);
+
+  // l'échoppe de l'établi, son auvent qui frémit
+  ellipse(276, 516, 56, 7, 'rgba(10,50,45,.32)');
+  box(236, 470, 5, 46, '#7A3B4E', 2); box(312, 470, 5, 46, '#7A3B4E', 2);
+  box(246, 493, 60, 10, '#E89A62', 2); box(250, 503, 5, 12, '#9C4F3C'); box(297, 503, 5, 12, '#9C4F3C');
+  box(264, 478, 12, 16, '#CBEAFF', 4); box(267, 471, 6, 9, '#CBEAFF', 2); box(267.5, 468, 5, 5, '#E89A62', 1);
+  box(283, 485, 17, 8, '#FFE3B8', 3); box(249, 485, 9, 8, '#6CC89A', 2);
+  tri([[232, 452], [320, 452], [328, 472], [224, 472]], '#E0714F');
+  tri([[246, 452], [264, 452], [265, 472], [242, 472]], '#FFFFFF'); tri([[288, 452], [306, 452], [310, 472], [287, 472]], '#FFFFFF');
+  for (let i = 0; i < 8; i++) ellipse(230.5 + i * 13, 472 + Math.sin(t * 3 + i) * wind * 1.5, 6.5, 4.5, [1, 5].includes(i) ? '#FFFFFF' : '#E0714F');
+
+  // la crique : un ponton et les bouteilles venues du large
+  g.save(); g.translate(150, 540); g.rotate(-.12);
+  [-44, -20].forEach(x => box(x, 2, 4, 12, '#7A3B4E', 2)); box(-52, -5, 60, 10, '#E89A62', 2);
+  for (let x = -42; x < 4; x += 10) box(x, -5, 1.5, 10, '#9C4F3C');
+  g.restore();
+  const waiting = received.filter(w => w.bottle !== false).length;
+  [[105, 512, .72, .1], [72, 536, .92, -.12], [96, 578, .6, .25]].slice(0, Math.min(3, waiting)).forEach(([x, y, s, a], i) => {
+    const bob = Math.sin(t * 1.7 + i * 2);
+    ellipse(x, y + 8 * s, (28 + bob * 4) * s, 4 * s, 'rgba(228,244,255,.55)');
+    seaBottle(x, y + bob * 2.5, s, a + bob * .1);
+  });
+
+  // sur la plage : coquillages, étoile de mer, un crabe qui se promène
+  g.save(); g.translate(318, 646); g.rotate(.3);
+  for (let i = 0; i < 5; i++) { g.rotate(Math.PI * .4); tri([[-4, 0], [0, -13], [4, 0]], '#E0714F'); } ellipse(0, 0, 5, 5, '#E0714F'); g.restore();
+  [[86, 628], [100, 640], [262, 668]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 6, Math.PI, 0); g.closePath(); g.fillStyle = '#FFF1D8'; g.fill(); box(x - 2, y - 1, 4, 3, '#F0906A', 1); });
+  const cx = 306 + Math.sin(t * .35) * 16, step = Math.cos(t * .35) === 0 ? 0 : t * 12;
+  for (let i = -1; i <= 1; i += 2) for (let j = 0; j < 3; j++) { g.strokeStyle = '#AA372D'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(cx + i * 5, 604 + j * 2); g.lineTo(cx + i * (11 + j), 607 + j * 3 + Math.sin(step + j + i) * 1.5); g.stroke(); }
+  ellipse(cx, 604, 8, 6, '#E85F46'); [-3, 3].forEach(x => { ellipse(cx + x, 597, 2, 2, '#FFF6EA'); ellipse(cx + x, 597, 1, 1, '#122'); });
+  [-1, 1].forEach(i => ellipse(cx + i * 11, 597 + Math.sin(t * 3 + i), 3.5, 3, '#E85F46'));
+
+  // la bouteille qui attend (ou qui arrive) sur la plage
+  if (found.phase !== 'none') {
+    const e = (now - found.since) / 1000;
+    const q = found.phase === 'arrive' ? ease(clamp(e / 6, 0, 1)) : found.phase === 'leave' ? 1 - ease(clamp(e / 4.5, 0, 1)) : 1;
+    const x = lerp(20, 196, q), y = lerp(760, 632, q) + Math.sin(t * 3) * 4 * (1 - q);
+    if (q >= 1) { const pulse = (t * .7) % 1; g.beginPath(); g.ellipse(x, y, 52 + pulse * 26, 20 + pulse * 12, -.24, 0, 7); g.strokeStyle = `rgba(255,255,255,${.8 * (1 - pulse)})`; g.lineWidth = 3; g.stroke(); }
+    ellipse(x + 4, y + 17, 46, 6, 'rgba(154,79,60,.25)');
+    g.save(); g.translate(x, y); g.rotate(-.24);
+    g.beginPath(); g.moveTo(-48, -17); g.lineTo(8, -17); g.bezierCurveTo(24, -17, 28, -8, 42, -8); g.lineTo(52, -8); g.lineTo(52, 8); g.lineTo(42, 8); g.bezierCurveTo(28, 8, 24, 17, 8, 17); g.lineTo(-48, 17); g.quadraticCurveTo(-56, 17, -56, 8); g.lineTo(-56, -8); g.quadraticCurveTo(-56, -17, -48, -17); g.closePath();
+    g.fillStyle = '#CBEAFF'; g.fill(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 3.5; g.stroke();
+    box(-40, -7, 40, 14, '#F4AE7C', 5); box(-22, -8, 7, 16, '#6A1B52'); box(52, -9, 13, 18, '#9C4F3C', 3);
+    box(-46, -12, 42, 3, '#FFFFFF', 1.5);
+    g.restore();
+  }
+
+  // un poisson saute, des mouettes tournent autour du phare
+  const jump = (t % 7) / 1.2;
+  if (jump < 1) drawFish(30 + jump * 34, 682 - Math.sin(jump * Math.PI) * 34, 1.1 / S, (jump - .5) * 2.2, 1, { seaNear: [80,150,240], seaFar: [20,60,190] });
+  else if (jump < 1.6) splash(64, 682, .45, jump - 1, { foam: [228,244,255] });
+  if (wx.rain < .5 && night < .7) [[0, 62, 1], [2.4, 92, .75], [4.4, 46, .6]].forEach(([ph, r, s]) => {
+    const a = t * .32 + ph;
+    drawGull(295 + Math.cos(a) * r, 208 + Math.sin(a) * r * .35, s / S, -Math.sign(Math.sin(a)) || 1, 0, Math.sin(t * 6 + ph), false, { foam: [228,244,255], seaFar: [20,60,190], seaNear: [80,150,240] });
+  });
+  g.restore();
+
+  // la lumière de l'heure et du temps qu'il fait
+  g.save(); g.globalCompositeOperation = 'multiply';
+  if (dusk > 0) { g.fillStyle = rgb(mix([255,255,255], [255,196,170], dusk * .8)); g.fillRect(0, 0, W, H); }
+  if (night > 0) { g.fillStyle = rgb(mix([255,255,255], [92,112,188], night * .9)); g.fillRect(0, 0, W, H); }
+  g.restore();
+  if (grey > 0) { g.fillStyle = `rgba(90,108,140,${grey * .28 * (1 - night * .6)})`; g.fillRect(0, 0, W, H); }
+  if (night > 0) stars.forEach(([x, y, r, ph]) => ellipse(x * W, y * hy * .85, r * .8, r * .8, `rgba(255,250,235,${night * (1 - grey) * (.55 + .45 * Math.sin(t * 1.5 + ph))})`));
+
+  // les lumières de l'île, et le phare toujours en marche
+  g.save(); g.translate(ox, oy); g.scale(k, k); g.globalCompositeOperation = 'lighter';
+  const glow = (x, y, r, a) => { const c = g.createRadialGradient(x, y, 1, x, y, r); c.addColorStop(0, `rgba(255,226,150,${a})`); c.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = c; g.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (night > .1) { glow(151, 407, 34, .8 * night); box(146, 401, 11, 12, `rgba(255,214,120,${night})`, 1.5); }
+  const turn = t * .9, dx = Math.cos(turn), front = Math.sin(turn), power = .22 + .3 * night + wx.fog * .2;
+  [[dx, 1], [-dx, .45]].forEach(([d, share]) => {
+    const len = 420 * d, spread = 8 + 46 * Math.abs(d), tilt = front * 16;
+    const c = g.createLinearGradient(295, 191, 295 + len, 191);
+    c.addColorStop(0, `rgba(255,236,185,${power * share * 1.5})`); c.addColorStop(1, 'rgba(255,236,185,0)');
+    tri([[295, 186], [295 + len, 191 - spread + tilt], [295 + len, 191 + spread + tilt], [295, 197]], c);
+  });
+  glow(295, 191, 30 + 46 * Math.max(0, front) ** 6, .55 + .35 * night);
+  g.restore();
+
+  weatherFall(t);
+}
+
+// brume, pluie et neige, par-dessus tout
+function weatherFall(t) {
+  if (wx.fog > .02) { const c = g.createLinearGradient(0, 0, 0, H * .8); c.addColorStop(0, `rgba(215,225,240,${.3 * wx.fog})`); c.addColorStop(.5, `rgba(215,225,240,${.6 * wx.fog})`); c.addColorStop(1, 'rgba(215,225,240,0)'); g.fillStyle = c; g.fillRect(0, 0, W, H); }
+  if (wx.rain > .02) {
+    g.strokeStyle = `rgba(215,232,255,${.55 * wx.rain})`; g.lineWidth = 1.3; g.beginPath();
+    drops.forEach(([x, y, v]) => { const yy = ((y * H + t * v * 900) % (H + 40)) - 20, xx = ((x * W - t * v * 140) % W + W) % W; g.moveTo(xx, yy); g.lineTo(xx - 3, yy + 17 * v); });
+    g.stroke();
+  }
+  if (wx.snow > .02) drops.forEach(([x, y, v], i) => { const yy = ((y * H + t * v * 60) % (H + 20)) - 10, xx = ((x * W + Math.sin(t * v + i) * 18) % W + W) % W; ellipse(xx, yy, v * 2.2, v * 2.2, `rgba(255,255,255,${.85 * wx.snow})`); });
+}
+
 /* ---------- boucle ---------- */
 let last = performance.now(), clock = 0, chipText = '';
 const slow = matchMedia('(prefers-reduced-motion: reduce)').matches ? .25 : 1;
@@ -1474,6 +1743,9 @@ function frame(now) {
   wx.snow = lerp(wx.snow, kind === 'neige' ? 1 : 0, k);
   wx.cloud = lerp(wx.cloud, cloudGoal, k); wx.rain = lerp(wx.rain, target[1], k); wx.fog = lerp(wx.fog, target[2], k);
   const p = palette(el, Math.max(0, wx.cloud - .25) * .35 + wx.rain * .2);
+  const done = () => finish(dt, t, h, el, times, kind);
+  stepFound(now);
+  if (view === 'island') { drawIsland(now, t, el, kind); return done(); }
 
   const hy = H * .29;
   const scene = SCENES[profile.scene] ? profile.scene : 'cote';
@@ -1582,31 +1854,19 @@ function frame(now) {
   drawBottle(now, p, hy);
 
   // brume et pluie
-  if (wx.fog > .02) {
-    gr = g.createLinearGradient(0, 0, 0, H * .75);
-    const c = mix(p.skyLow, [215,220,225], el > 0 ? .5 : .1);
-    gr.addColorStop(0, rgb(c, .25 * wx.fog)); gr.addColorStop(.4, rgb(c, .72 * wx.fog)); gr.addColorStop(1, rgb(c, 0));
-    g.fillStyle = gr; g.fillRect(0, 0, W, H);
-  }
-  if (wx.rain > .02) {
-    g.strokeStyle = rgb([205,225,245], .4 * wx.rain); g.lineWidth = 1.2;
-    g.beginPath();
-    drops.forEach(([x, y, v]) => {
-      const yy = ((y * H + t * v * 900) % (H + 40)) - 20, xx = ((x * W - t * v * 140) % W + W) % W;
-      g.moveTo(xx, yy); g.lineTo(xx - 3, yy + 17 * v);
-    });
-    g.stroke();
-  }
+  weatherFall(t);
+  done();
+}
 
-  if (wx.snow > .02) drops.forEach(([x, y, v], i) => {
-    const yy = ((y * H + t * v * 60) % (H + 20)) - 10, xx = ((x * W + Math.sin(t * v + i) * 18) % W + W) % W;
-    ellipse(xx, yy, v * 2.2, v * 2.2, rgb([255,255,255], .85 * wx.snow));
-  });
-
+// éclairs, son, bulletin météo, puis l'image suivante
+function finish(dt, t, h, el, times, kind) {
+  const real = !!live;
+  if (kind === 'orage' && Math.random() < dt * .18) isle.flash = 1;
+  if (isle.flash > .02) { g.fillStyle = `rgba(235,242,255,${isle.flash * .6 * slow})`; g.fillRect(0, 0, W, H); isle.flash *= Math.exp(-dt * 9); }
   sound.update(t, wx, el > 0);
 
   const moment = el < -6 ? 'Nuit' : el < 4 ? (h < times.noon ? 'Aube' : 'Crépuscule') : h < times.noon - 1 ? 'Matin' : h < times.noon + 2 ? 'Midi' : h < times.set - 1.5 ? 'Après-midi' : 'Soir';
-  const txt = `${fmt(h)} · ${moment} · ${NAMES[kind]}` + (real ? ` · ${live.temp} °C` : ' (simulé)');
+  const txt = (view === 'island' ? '' : `${fmt(h)} · ${moment} · `) + NAMES[kind] + (real ? ` · ${live.temp} °C` : ' (simulé)');
   if (txt !== chipText) document.getElementById('meteo').textContent = chipText = txt;
 
   requestAnimationFrame(frame);
@@ -1641,8 +1901,8 @@ nameInput.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!r
 function clearPaper() { msg.value = ''; msg.oninput(); }
 
 btn.onclick = () => {
-  if (state === 'rest' && !total()) { show('bench'); return toast("Fabriquez d'abord une bouteille."); }
-  if (state === 'rest' && !shop.paper) { show('bench'); return toast('Il vous faut du papier : recyclez un mot.'); }
+  if (state === 'rest' && !total()) { show('bench'); return toast("Fabrique d'abord une bouteille."); }
+  if (state === 'rest' && !shop.paper) { show('bench'); return toast('Il te faut du papier : recycle un mot.'); }
   if (state !== 'ready') return openPaper();
   startAim();
 };
@@ -1702,7 +1962,7 @@ const mute = $('mute');
 const showMute = () => { mute.setAttribute('aria-pressed', sound.muted); mute.setAttribute('aria-label', sound.muted ? 'Remettre le son' : 'Couper le son'); };
 mute.onclick = () => { sound.toggle(); showMute(); sound.play('tap'); };
 showMute();
-document.querySelectorAll('nav button, #avatar, #locate').forEach(b => b.addEventListener('click', () => sound.play('tap')));
+document.querySelectorAll('nav button, #spots button, #lamp button, #locate').forEach(b => b.addEventListener('click', () => sound.play('tap')));
 const letter = $('letter');
 let fromBeach = false;
 
@@ -1724,13 +1984,15 @@ function renderJournal() {
   const waiting = received.filter(w => w.bottle !== false), kept = received.filter(w => w.bottle === false);
   const unread = waiting.filter(w => !w.seen).length;
   $('badge').textContent = unread; $('badge').hidden = !unread;
-  $('tabJournal').setAttribute('aria-label', unread ? `Journal, ${unread} mot(s) non lu(s)` : 'Journal');
-  $('benchInfo').textContent = waiting.length ? '' : "Aucune bouteille à traiter.";
+  $('spotCove').setAttribute('aria-label', unread ? `Crique, ${unread} mot(s) non lu(s)` : 'Crique');
+  $('benchInfo').textContent = kept.length ? `${kept.length} mot${kept.length > 1 ? 's' : ''} gardé${kept.length > 1 ? 's' : ''}. Balaie pour tourner les pages.` : "Aucun mot gardé pour l'instant. Passe par la crique ou la plage.";
+  $('coveInfo').textContent = waiting.length ? `${waiting.length} bouteille${waiting.length > 1 ? 's' : ''} à ouvrir.` : "La crique est vide. Lance une bouteille : la mer t'en rapportera.";
   $('words').replaceChildren(...waiting.map(w => {
     const [text, sign] = LETTERS[w.i];
     const li = make('li', ''), card = make('button', ''), meta = make('span', 'meta');
     meta.append(make('span', '', `— ${sign}`), make('span', w.seen ? '' : 'new', w.seen ? 'Bouteille à traiter' : 'Nouveau'));
-    card.append(make('span', 'excerpt', text), meta); li.append(card);
+    const body = make('span', ''); body.append(make('span', 'excerpt', text), meta);
+    card.innerHTML = ICON(...shape(w.kind || 'verre')); card.append(body); li.append(card);
     card.onclick = () => { w.seen = true; save(); renderJournal(); openLetter(w.i, w); };
     return li;
   }));
@@ -1743,6 +2005,7 @@ function renderJournal() {
     book.append(sheet);
   });
   layPages();
+  news();
 }
 
 // pose les pages : celles déjà lues sont rabattues à gauche
@@ -1756,7 +2019,7 @@ function layPages(animate) {
     el.style.visibility = i < page || i > page + 1 ? 'hidden' : 'visible';
     el.inert = i !== page;
   });
-  $('folio').textContent = pages.length > 1 ? `Page ${page + 1} sur ${pages.length}` : 'Vos mots gardés apparaîtront ici';
+  $('folio').textContent = pages.length > 1 ? `Page ${page + 1} sur ${pages.length}` : 'Tes mots gardés apparaîtront ici';
   $('prev').disabled = page === 0; $('next').disabled = page === pages.length - 1;
 }
 function turnTo(n) {
@@ -1844,10 +2107,10 @@ letter.addEventListener('close', () => {
     sound.play('smash');
     if (choice === 'recycle') sound.play('paper', .5);
     const loot = [`+${glass} verre`, cork && '+1 liège', choice === 'recycle' && '+1 papier'].filter(Boolean).join(', ');
-    toast(choice === 'recycle' ? loot : `Mot écrit dans votre journal. ${loot}`);
+    toast(choice === 'recycle' ? loot : `Mot écrit dans ton journal. ${loot}`);
   } else if (choice === 'reply') {
-    if (state !== 'rest') return toast("Lancez d'abord la bouteille en cours.");
-    if (!shop.paper) return toast('Il vous faut du papier : recyclez un mot.');
+    if (state !== 'rest') return toast("Lance d'abord la bouteille en cours.");
+    if (!shop.paper) return toast('Il te faut du papier : recycle un mot.');
     answering = o; openPaper();
   }
 });
@@ -1931,12 +2194,6 @@ function renderShop() {
     button.disabled = !!shop.craft || n >= 5 || shop.glass < k.glass || shop.cork < k.cork;
     button.textContent = busy ? `En cours… ${wait(left(shop.craft.until))}` : n >= 5 ? 'Plein' : shop.glass < k.glass ? 'Verre manquant' : shop.cork < k.cork ? 'Liège manquant' : `Fabriquer (${wait(k.craft)})`;
   });
-  const items = shop.voyages.map(v => {
-    const li = document.createElement('li'), a = document.createElement('span'), b = document.createElement('span');
-    a.textContent = KINDS[v.kind].name; b.textContent = `retour dans ${wait(left(v.back))}`; li.append(a, b); return li;
-  });
-  if (!items.length) items.push(Object.assign(document.createElement('li'), { textContent: 'Aucune bouteille en mer.' }));
-  $('voyages').replaceChildren(...items);
   renderSea();
 }
 
@@ -1969,7 +2226,7 @@ function renderSea() {
     name.textContent = `${KINDS[v.kind].name} · ${k < .35 ? "s'éloigne" : k < .65 ? 'au large' : 'sur le retour'}`;
     when.textContent = wait(left(v.back)); li.append(dot, name, when); return li;
   });
-  if (!items.length) items.push(Object.assign(document.createElement('li'), { textContent: 'Aucune bouteille en mer. Lancez-en une depuis la plage.' }));
+  if (!items.length) items.push(Object.assign(document.createElement('li'), { textContent: 'Aucune bouteille en mer. Lance-en une depuis la plage.' }));
   $('fleet').replaceChildren(...items);
 }
 
@@ -2001,31 +2258,47 @@ function tick() {
       }
     });
     save(); renderJournal(); sound.play('wash');
-    toast(home.length > 1 ? 'Des bouteilles sont revenues : voyez votre journal.' : `Votre ${KINDS[home[0].kind].name.toLowerCase()} est revenue avec ${KINDS[home[0].kind].words > 1 ? 'deux mots' : 'un mot'}.`);
+    toast(home.length > 1 ? 'Des bouteilles sont revenues : va voir à la crique.' : `Ta ${KINDS[home[0].kind].name.toLowerCase()} est revenue avec ${KINDS[home[0].kind].words > 1 ? 'deux mots' : 'un mot'}.`);
   }
   if (changed) { keepShop(); label(); }
-  if (changed || ((!bench.hidden || !journal.hidden || !sea.hidden) && (shop.craft || shop.voyages.length))) renderShop();
+  if (changed || ((!bench.hidden || !sea.hidden) && (shop.craft || shop.voyages.length))) renderShop();
+  news();
 }
 setInterval(tick, 500);
 pick(); renderShop(); label();
 
-function show(view) {
-  if (view !== 'home' && state === 'aim') setState('ready');
-  bench.hidden = view !== 'bench'; journal.hidden = view !== 'journal'; sea.hidden = view !== 'sea'; me.hidden = view !== 'me';
-  document.body.classList.toggle('bench', view !== 'home');
-  [['home', 'tabHome'], ['bench', 'tabBench'], ['journal', 'tabJournal'], ['sea', 'tabSea'], ['me', 'avatar']].forEach(([name, id]) =>
-    name === view ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current'));
+// ce que raconte l'île à son arrivée
+function news() {
+  const unread = received.filter(w => w.bottle !== false && !w.seen).length, shore = found.phase === 'beach';
+  const text = shore ? "Une bouteille t'attend sur la plage." : unread ? "Une bouteille t'attend à la crique." : shop.voyages.length ? 'Ta bouteille vogue au large.' : 'La mer est calme. Confie-lui un mot.';
+  if ($('news').textContent !== text) $('news').textContent = text;
+  $('seaBadge').hidden = !shore;
+}
+const LABELS = { island: 'Ton île, avec son phare, sa cabane, son échoppe et sa crique', home: 'Une plage au bord de la mer, avec une bouteille posée sur le sable' };
+function show(next) {
+  if (next !== 'home' && state === 'aim') setState('ready');
+  view = next;
+  bench.hidden = view !== 'bench'; journal.hidden = view !== 'journal'; sea.hidden = view !== 'sea'; me.hidden = view !== 'me'; $('cove').hidden = view !== 'cove';
+  $('welcome').hidden = $('spots').hidden = view !== 'island';
+  const tower = view === 'sea' || view === 'me';
+  $('lamp').hidden = !tower;
+  $('lampSea').setAttribute('aria-pressed', view === 'sea'); $('lampMe').setAttribute('aria-pressed', view === 'me');
+  document.body.dataset.view = view;
+  cv.setAttribute('aria-label', LABELS[view] || LABELS.island);
+  [['tabIsle', !tower], ['tabLight', tower]].forEach(([id, on]) => on ? $(id).setAttribute('aria-current', 'page') : $(id).removeAttribute('aria-current'));
+  if (view === 'island') { layIsle(); news(); }
   if (view === 'bench') { renderShop(); bench.scrollTop = 0; }
-  if (view === 'journal') { page = 0; renderJournal(); renderShop(); }
+  if (view === 'journal') { page = 0; renderJournal(); }
+  if (view === 'cove') { $('cove').scrollTop = 0; renderJournal(); }
   if (view === 'sea') renderSea();
   if (view === 'me') { me.scrollTop = 0; $('sent').textContent = shop.sent; $('got').textContent = shop.got; $('sizes').textContent = `Affichage ${W}×${H} · vue ${innerHeight} · écran ${screen.height}`; }
 }
-$('tabHome').onclick = () => show('home');
-$('tabBench').onclick = () => show('bench');
-$('tabJournal').onclick = () => show('journal');
-$('tabSea').onclick = () => show('sea');
+$('tabIsle').onclick = () => show('island');
+$('tabLight').onclick = () => show('sea');
+$('lampSea').onclick = () => show('sea');
+$('lampMe').onclick = () => show('me');
+document.querySelectorAll('#spots button').forEach(b => b.onclick = () => show(b.dataset.go));
 $('edit').addEventListener('click', () => $('kinds').hidden = false);
-$('avatar').onclick = () => show('me');
 
 // le profil : un prénom, un dessin et une couleur, gardés sur le téléphone
 const me = $('me'), first = $('first');
@@ -2044,7 +2317,7 @@ const keepProfile = () => { try { localStorage.setItem('kymea-profil', JSON.stri
 
 function renderProfile() {
   const initial = (profile.name.trim()[0] || 'M').toUpperCase(), art = (LOOKS[profile.look] || LOOKS.initiale).art;
-  [$('avatar'), $('portrait')].forEach(el => {
+  [$('portrait')].forEach(el => {
     if (art) el.innerHTML = art; else el.textContent = initial;
     el.style.background = COLORS[profile.color]?.[1] || COLORS[0][1];
   });
@@ -2077,7 +2350,7 @@ const THUMBS = {
   banquise: thumb('#3a7aa6', '#eef6ff', ['<path d="M50 31l18-22 9 9 9-6 16 19zM0 31l14-12 14 12z" fill="#eef8ff"/>', '<ellipse cx="30" cy="50" rx="5" ry="8" fill="#1e2a42"/><ellipse cx="30" cy="52" rx="3" ry="5" fill="#fff"/>'])
 };
 $('scenes').append(...Object.entries(SCENES).map(([key, sc]) => {
-  const b = choice(sc.name, () => { profile.scene = key; toast('Décor changé : touchez Home pour le voir.'); });
+  const b = choice(sc.name, () => { profile.scene = key; toast('Décor changé : va à la mer pour le voir.'); });
   b.value = key; b.innerHTML = THUMBS[key] + sc.name; return b;
 }));
 $('voices').append(...[['femme', 'Féminine'], ['homme', 'Masculine']].map(([key, name]) => {
@@ -2091,7 +2364,12 @@ first.value = nameInput.value = profile.name;
 first.oninput = () => { profile.name = nameInput.value = first.value; keepProfile(); renderProfile(); };
 first.onkeydown = e => { if (e.key === 'Enter') first.blur(); };
 renderProfile();
+setFound('beach'); // à l'ouverture, une bouteille attend déjà sur la plage
 renderJournal();
+show('island');
+addEventListener('resize', layIsle);
+sound.unlock(); // démarre tout de suite là où le téléphone le permet, sinon au premier toucher
+locate(true); // la météo d'ici, si la position est autorisée
 requestAnimationFrame(frame);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 </script>
