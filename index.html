@@ -435,6 +435,7 @@
 <section id="sea" aria-labelledby="seaTitle" hidden>
   <h1 id="seaTitle">Du haut du phare</h1>
   <p id="where"></p>
+  <p id="swell" class="small"></p>
   <button id="myShore">Voir ma côte</button>
   <svg id="chart" viewBox="0 0 300 400" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Carte de la côte et du trajet de tes bouteilles">
     <g class="grid"><path d="M0 80H300M0 160H300M0 240H300M0 320H300M60 0V400M120 0V400M180 0V400M240 0V400"/></g>
@@ -447,7 +448,7 @@
       <path d="M-7 2l3-22h8l3 22z" fill="#fff" stroke="#7a4a34"/><path d="M-5-12h10l1 6h-12z" fill="#e0714f"/><path d="M-6-20l6-8 6 8z" fill="#e0714f"/></g>
   </svg>
   <ul id="fleet"></ul>
-  <p class="small">Côtes : Natural Earth. Les trajets sont simulés.</p>
+  <p class="small">Côtes : Natural Earth. Vagues : Open-Meteo. Les trajets sont simulés.</p>
 </section>
 
 <section id="me" aria-labelledby="meTitle" hidden>
@@ -664,7 +665,7 @@ function locate(quiet) { // quiet : essai à l'ouverture, sans message en cas de
     // arrondie à environ 10 km avant tout envoi
     exact = { lat: coords.latitude, lon: coords.longitude };
     here = { lat: +coords.latitude.toFixed(1), lon: +coords.longitude.toFixed(1) };
-    renderSea(); // la côte d'ici
+    renderSea(); readSea(); // la côte d'ici et sa mer
     try { await loadWeather(); button.hidden = true; }
     catch { fail('Météo injoignable pour le moment. Réessaie plus tard.'); }
   }, () => fail('Sans ta position, la météo reste simulée.'), { timeout: 10000, maximumAge: 6e5 });
@@ -1108,9 +1109,9 @@ document.addEventListener('visibilitychange', () => sound.pause(document.hidden)
 
 /* ---------- les bouteilles ---------- */
 const KINDS = {
-  verre:  { name: 'Bouteille',    w: 1,   h: 1,    tint: null,          glass: 1, cork: 1, craft: 20, trip: 180, drift: 9,   words: 1, note: 'La classique, la plus simple à faire' },
-  fiole:  { name: 'Fiole',        w: .84, h: .7,   tint: [255,150,130], glass: 3, cork: 2, craft: 90, trip: 60,  drift: 4.5, words: 1, note: 'Fine et délicate : part vite, revient vite' },
-  jeanne: { name: 'Dame-jeanne',  w: .95, h: 1.38, tint: [150,185,90],  glass: 4, cork: 1, craft: 60, trip: 480, drift: 14,  words: 2, note: 'Lourde et lente : revient avec 2 mots' }
+  verre:  { name: 'Bouteille',    w: 1,   h: 1,    tint: null,          glass: 1, cork: 1, craft: 20, hours: 36, drift: 9,   words: 1, note: 'La classique, la plus simple à faire' },
+  fiole:  { name: 'Fiole',        w: .84, h: .7,   tint: [255,150,130], glass: 3, cork: 2, craft: 90, hours: 14, drift: 4.5, words: 1, note: 'Fine et délicate : part vite, revient vite' },
+  jeanne: { name: 'Dame-jeanne',  w: .95, h: 1.38, tint: [150,185,90],  glass: 4, cork: 1, craft: 60, hours: 72, drift: 14,  words: 2, note: 'Lourde et lente : revient avec 2 mots' }
 };
 let cargo = 'verre', look = null; // la bouteille choisie, et son aspect pendant qu'on la dessine
 
@@ -2158,12 +2159,11 @@ el('logout').onclick = logout;
 
 /* ---------- la vraie côte la plus proche (Natural Earth, domaine public) ---------- */
 // la carte est dans l'application : la position n'est envoyée à aucun service de cartes
-let coastline = null, coastLoading = false, atlas = null;
+let coastline = null, coastLoading = null, atlas = null;
 const routes = new Map();
 function loadCoast() {
-  if (coastline || coastLoading) return;
-  coastLoading = true;
-  fetch('cotes.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(rings => {
+  if (coastline || coastLoading) return coastLoading;
+  return coastLoading = fetch('cotes.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(rings => {
     coastline = rings.map(f => {
       const pts = []; let x = 0, y = 0, x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (let i = 0; i < f.length; i += 2) {
@@ -2174,7 +2174,7 @@ function loadCoast() {
       return { pts, box: [x0, y0, x1, y1] };
     });
     renderSea();
-  }).catch(() => {}).finally(() => coastLoading = false);
+  }).catch(() => {}).finally(() => coastLoading = null);
 }
 function nearestShore(at) {
   const kx = Math.cos(at.lat * Math.PI / 180);
@@ -2224,7 +2224,7 @@ function buildAtlas() {
     [8, 18, 32, 50, 75, 105].forEach(r => [-.25, 0, .25].forEach(o => score += inland(150 + Math.cos(a + o) * r, 200 + Math.sin(a + o) * r, polys) ? 0 : 1));
     if (score > most) { most = score; sea = a; }
   }
-  atlas = { key: placeKey(), polys, sea, km: Math.round(shore.km), home: project(at.lon, at.lat) };
+  atlas = { key: placeKey(), shore, polys, sea, km: Math.round(shore.km), home: project(at.lon, at.lat) };
   $('land').setAttribute('d', polys.map(p => 'M' + p.map(([x, y]) => `${x.toFixed(1)} ${y.toFixed(1)}`).join('L') + 'Z').join(''));
   $('beacon').setAttribute('transform', 'translate(150 200)');
   $('beamTurn').setAttribute('transform', `rotate(${sea * 180 / Math.PI + 90})`);
@@ -2248,6 +2248,30 @@ function driftPath(rand) {
   if (pts.length < 2) pts.push([x + Math.cos(a) * 12, y + Math.sin(a) * 12]);
   return 'M' + pts[0].join(' ') + pts.slice(1).map((p, i) => i === pts.length - 2 ? `L${p.join(' ')}` : `Q${p.join(' ')} ${(p[0] + pts[i + 2][0]) / 2} ${(p[1] + pts[i + 2][1]) / 2}`).join('');
 }
+
+/* ---------- l'état réel de la mer règle la durée des traversées ---------- */
+let waves = null; // hauteur des vagues (m) au large de ta côte
+async function readSea() {
+  if (!here) return;
+  await loadCoast();
+  if (!coastline) return;
+  if (atlas?.key !== placeKey()) buildAtlas();
+  // un point au large, arrondi à environ 10 km : c'est tout ce qui est envoyé
+  const { shore, sea: a } = atlas, lat = shore.lat - Math.sin(a) * .25, lon = shore.lon + Math.cos(a) * .25 / Math.cos(shore.lat * Math.PI / 180);
+  try {
+    const res = await fetch(`https://marine-api.open-meteo.com/v1/marine?latitude=${lat.toFixed(1)}&longitude=${lon.toFixed(1)}&current=wave_height`, { signal: AbortSignal.timeout(12000), referrerPolicy: 'no-referrer' });
+    const h = (await res.json()).current?.wave_height;
+    if (typeof h === 'number') { waves = h; renderSea(); }
+  } catch {} // sans réponse, la mer est supposée moyenne
+}
+setInterval(readSea, 18e5);
+// entre quelques heures et plusieurs jours : une mer agitée porte plus vite
+function travelTime(kind, friend) {
+  const push = clamp(1.8 - (waves ?? 1.2) * .45, .35, 1.8);
+  const hours = KINDS[kind].hours * push * (friend ? .6 : 1) * (.85 + Math.random() * .3);
+  return Math.round(clamp(hours, 3, 144) * 3600);
+}
+const seaState = () => waves === null ? '' : `${waves < .5 ? 'Mer calme' : waves < 1.25 ? 'Mer peu agitée' : waves < 2.5 ? 'Mer agitée' : 'Grosse mer'} (vagues de ${waves.toFixed(1).replace('.', ',')} m) : ${waves < 1.25 ? 'les bouteilles avancent lentement.' : 'les courants les portent vite.'}`;
 
 /* ---------- boucle ---------- */
 let last = performance.now(), clock = 0, chipText = '';
@@ -2683,10 +2707,10 @@ function send() { // la bouteille quitte le stock et part en voyage
   shop.stock[cargo] = Math.max(0, (shop.stock[cargo] || 0) - 1);
   shop.paper = Math.max(0, shop.paper - 1); // la feuille du mot
   shop.sent++;
-  const trip = dest ? Math.round(KINDS[cargo].trip / 2) : KINDS[cargo].trip; // un ami, c'est plus près que le large
+  const trip = travelTime(cargo, dest);
   const voyage = { kind: cargo, trip, friend: dest, back: Date.now() + trip * 1000 };
   shop.voyages.push(voyage);
-  voyage.drift = { kind: cargo, friend: dest, at: Date.now(), seed: Math.random() };
+  voyage.drift = { kind: cargo, friend: dest, at: Date.now(), seed: Math.random(), trip };
   shop.drifts = [voyage.drift, ...shop.drifts].slice(0, 8);
   if (dest) post(dest, outbox, cargo, voyage.back, voyage);
   keepShop(); renderShop();
@@ -2772,13 +2796,14 @@ function renderSea() {
   $('where').textContent = atlas ? (atlas.km < 3 ? 'Ta côte, au pied de chez toi.' : `La côte la plus proche de chez toi, à environ ${atlas.km} km.`)
     : here ? 'La carte arrive…' : 'Autorise ta position pour voir la côte la plus proche de chez toi.';
   $('myShore').hidden = !!here;
+  $('swell').textContent = seaState();
   const keys = new Set(shop.drifts.map(v => `${v.kind}-${v.at}`));
   routes.forEach((r, key) => { if (!keys.has(key)) { r.g.remove(); routes.delete(key); } });
   const items = shop.drifts.map(v => {
     const key = `${v.kind}-${v.at}`, r = routes.get(key) || routes.set(key, route(v)).get(key);
     const length = r.length || (r.length = r.todo.getTotalLength());
     // la dérive ralentit avec le temps sans jamais s'achever
-    const k = .04 + .93 * (1 - Math.exp(-(Date.now() - v.at) / (KINDS[v.kind].trip * 4000)));
+    const k = .04 + .93 * (1 - Math.exp(-(Date.now() - v.at) / ((v.trip || KINDS[v.kind].hours * 3600) * 1500)));
     const pt = r.todo.getPointAtLength(length * k);
     r.boat.style.transform = `translate(${pt.x}px, ${pt.y}px)`;
     r.done.style.strokeDasharray = `${length * k} ${length}`;
